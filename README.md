@@ -83,3 +83,7 @@ The ratings in `src/data/teams.js` are editorial seeds, not live data. Update th
 ## Disclaimer
 
 Model output is a statistical estimate for decision support, not a guarantee of any result. Treat any wager as entertainment and never stake what you cannot afford to lose.
+
+## Hosting on GitHub Pages
+
+Every push to `main` runs `.github/workflows/deploy.yml`, which installs dependencies, runs the tests, builds with `VITE_BASE_PATH=/matchquant/` and publishes `dist/` to GitHub Pages. The live site is https://consiliare.github.io/matchquant/. Local builds keep the default `/` base path, so `npm run build` and `npm run preview` work unchanged.
