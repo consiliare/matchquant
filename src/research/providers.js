@@ -21,7 +21,9 @@ export function backendProvider(settings) {
       try {
         const res = await fetch(`${base}/api/health`, { headers });
         const data = await res.json();
-        return res.ok ? { ...data, kind: 'backend' } : { ok: false, kind: 'backend', error: data.error || `HTTP ${res.status}` };
+        if (res.ok) return { ...data, kind: 'backend' };
+        if (res.status === 401) return { ok: false, kind: 'backend', code: 'password', error: token ? 'Wrong research password' : 'Research password needed' };
+        return { ok: false, kind: 'backend', error: data.error || `HTTP ${res.status}` };
       } catch {
         return { ok: false, kind: 'backend', error: 'Research server not reachable' };
       }

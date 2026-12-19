@@ -20,7 +20,7 @@ export default function SettingsDialog({ open, onClose, settings, onSettings, he
               className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500/60" />
           </div>
           <div>
-            <label className="text-[10px] text-slate-500">Access token (only if the server sets MATCHQUANT_TOKEN)</label>
+            <label className="text-[10px] text-slate-500">Research password (the server's MATCHQUANT_TOKEN)</label>
             <input value={token} onChange={(e) => setToken(e.target.value)} type="password" autoComplete="off"
               className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500/60" />
           </div>

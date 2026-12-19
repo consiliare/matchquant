@@ -6,6 +6,7 @@ import QuickPaste from './components/QuickPaste.jsx';
 import SlateSummary from './components/SlateSummary.jsx';
 import TeamManager from './components/TeamManager.jsx';
 import SettingsDialog from './components/SettingsDialog.jsx';
+import PasswordPrompt from './components/PasswordPrompt.jsx';
 import { Button } from './components/ui.jsx';
 import { useSlate } from './hooks/useSlate.js';
 import { useResearch } from './hooks/useResearch.js';
@@ -101,22 +102,39 @@ function Shell() {
     };
   }, [analyses, fixtures]);
 
+  const needsPassword = research.health?.code === 'password';
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const askedRef = useRef(false);
+  useEffect(() => {
+    if (needsPassword && !settings.backendToken && !askedRef.current) { askedRef.current = true; setPasswordOpen(true); }
+  }, [needsPassword, settings.backendToken]);
+  const savePassword = useCallback((pw) => {
+    slate.updateSettings({ backendToken: pw });
+    setPasswordOpen(false);
+    showToast('Checking password…');
+  }, [slate, showToast]);
+  const connectOrAsk = useCallback(() => {
+    if (needsPassword) { setPasswordOpen(true); return false; }
+    if (!research.health?.ok) { showToast('Research server not connected. Open Settings.', 'warn'); setSettingsOpen(true); return false; }
+    return true;
+  }, [needsPassword, research.health, showToast]);
+
   const runAll = useCallback((onlyMissing = false) => {
     const jobs = fixtures.filter((f) => !onlyMissing || !f.research).map(jobFor).filter(Boolean);
     if (!jobs.length) { showToast(fixtures.length ? 'Every fixture already has research' : 'Add fixtures first', 'warn'); return; }
-    if (!research.health?.ok) { showToast('Research server not connected. Open Settings.', 'warn'); setSettingsOpen(true); return; }
+    if (!connectOrAsk()) return;
     research.run(jobs);
     setMobileView('fixtures');
     showToast(`Researching ${jobs.length} fixture${jobs.length === 1 ? '' : 's'}${research.health.mock ? ' (mock mode)' : ''}`);
-  }, [fixtures, jobFor, research, showToast]);
+  }, [fixtures, jobFor, research, showToast, connectOrAsk]);
 
   const runOne = useCallback((id) => {
     const f = fixtures.find((x) => x.id === id);
     const job = f && jobFor(f);
     if (!job) return;
-    if (!research.health?.ok) { showToast('Research server not connected. Open Settings.', 'warn'); setSettingsOpen(true); return; }
+    if (!connectOrAsk()) return;
     research.run([job], 1);
-  }, [fixtures, jobFor, research, showToast]);
+  }, [fixtures, jobFor, research, connectOrAsk]);
 
   const actions = useMemo(() => ({
     updateFixture: slate.updateFixture, setOverride: slate.setOverride, setOdds: slate.setOdds,
@@ -160,8 +178,8 @@ function Shell() {
 
   useEffect(() => { if (pwa.offlineReady) { showToast('Ready to work offline'); pwa.dismissOffline(); } }, [pwa.offlineReady, pwa.dismissOffline, showToast]);
 
-  const serverTone = research.health?.ok ? (research.health.mock ? 'bg-amber-400' : 'bg-emerald-400') : 'bg-rose-400';
-  const serverLabel = research.health?.ok ? (research.health.mock ? 'mock research' : `live · ${research.health.model}`) : 'research server offline';
+  const serverTone = research.health?.ok ? (research.health.mock ? 'bg-amber-400' : 'bg-emerald-400') : needsPassword ? 'bg-amber-400' : 'bg-rose-400';
+  const serverLabel = research.health?.ok ? (research.health.mock ? 'mock research' : `live · ${research.health.model}`) : needsPassword ? 'enter password' : 'research server offline';
 
   const runButton = research.running ? (
     <Button variant="danger" size="md" onClick={research.cancel} className="whitespace-nowrap"><Square className="w-4 h-4" /> Stop ({researchSummary.running})</Button>
@@ -191,7 +209,7 @@ function Shell() {
             <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0"><Activity className="w-4 h-4 text-emerald-300" /></div>
             <div className="min-w-0">
               <div className="text-sm font-black tracking-tight text-white leading-none truncate">MatchQuant</div>
-              <button type="button" onClick={() => setSettingsOpen(true)} className="text-[10px] text-slate-500 hover:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap" title="Research server status (tap for settings)">
+              <button type="button" onClick={() => (needsPassword ? setPasswordOpen(true) : setSettingsOpen(true))} className="text-[10px] text-slate-500 hover:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap" title="Research server status (tap for settings)">
                 <span className={`w-1.5 h-1.5 rounded-full ${serverTone}`} /><span>{serverLabel}</span>
               </button>
             </div>
@@ -282,6 +300,7 @@ function Shell() {
       <TeamManager open={teamsOpen} onClose={() => setTeamsOpen(false)} teams={teams} teamEdits={slate.teamEdits}
         onAdd={(t) => { slate.addCustomTeam(t); showToast(`${t.name} added`); }} onUpdate={slate.updateTeam}
         onRemove={(id) => { slate.removeCustomTeam(id); showToast('Club removed'); }} onResetEdits={() => { slate.resetTeamEdits(); showToast('Seeded ratings restored'); }} />
+      <PasswordPrompt open={passwordOpen} onClose={() => setPasswordOpen(false)} current={settings.backendToken} wrong={Boolean(settings.backendToken) && needsPassword} onSave={savePassword} />
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onSettings={slate.updateSettings} health={research.health} onRecheck={research.checkHealth} />
 
       {toast && (
