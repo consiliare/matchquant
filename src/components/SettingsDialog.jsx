@@ -13,10 +13,10 @@ export default function SettingsDialog({ open, onClose, settings, onSettings, he
       <div className="space-y-5">
         <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-3 space-y-3">
           <div className="text-[10px] uppercase tracking-wider text-slate-500">Research server</div>
-          <p className="text-[11px] text-slate-400">The AI research agents run on a small server that holds your Claude API key. Leave the URL blank when the app and server are served together (local dev, or <code className="text-slate-200">npm start</code>). On GitHub Pages, point this at your deployed server.</p>
+          <p className="text-[11px] text-slate-400">The AI research agents run on a small server that holds your Claude API key. Leave the URL blank to use the built-in default (the deployed server), or the same origin when the app and server are served together. Enter a URL only to point at a different server.</p>
           <div>
             <label className="text-[10px] text-slate-500">Server URL</label>
-            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://matchquant-api.example.com (blank = same origin)"
+            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={import.meta.env.VITE_DEFAULT_BACKEND_URL ? `${import.meta.env.VITE_DEFAULT_BACKEND_URL} (default)` : 'https://matchquant-api.example.com (blank = same origin)'}
               className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500/60" />
           </div>
           <div>

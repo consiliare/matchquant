@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * a few in flight at a time, so cards update as each report lands.
  */
 export function apiBase(settings) {
-  const b = (settings?.backendUrl || '').trim().replace(/\/+$/, '');
+  const b = (settings?.backendUrl || import.meta.env.VITE_DEFAULT_BACKEND_URL || '').trim().replace(/\/+$/, '');
   return b; // '' = same origin (Vite proxy in dev, --static server in prod)
 }
 

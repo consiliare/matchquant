@@ -56,7 +56,15 @@ The research agents run on the companion server in `server/`, never in the brows
 
 Each fixture is one Messages API call to `claude-opus-5-5` with the server-side web search and web fetch tools and a strict JSON output schema (`server/schema.mjs`). Expect roughly 30 to 90 seconds and a few thousand output tokens per fixture; up to four fixtures run at once (`MATCHQUANT_CONCURRENCY`). Model and effort can be changed with `MATCHQUANT_MODEL` and `MATCHQUANT_EFFORT`.
 
-The GitHub Pages site is static, so to use live research from it, host the server somewhere (Render, Railway, Fly, a VPS: `npm ci && npm start` with the env vars above) and paste its URL into Settings in the app.
+### Deploying the server (Render, free tier)
+
+The repo ships a `render.yaml` blueprint and a `Dockerfile`.
+
+1. Open https://render.com/deploy?repo=https://github.com/consiliare/matchquant, connect GitHub (the repo is private, so grant Render access to it) and create the blueprint. It builds a web service named `matchquant-api` with `/api/health` as the health check.
+2. In the service's Environment tab set `ANTHROPIC_API_KEY` and, recommended, `MATCHQUANT_TOKEN` (any long random string) so only your app can spend your key.
+3. Copy the service URL (`https://matchquant-api-xxxx.onrender.com`) into the GitHub repository variable `MATCHQUANT_API_URL` (Settings, Secrets and variables, Actions, Variables, or `gh variable set MATCHQUANT_API_URL --body <url>`) and re-run the Pages workflow. The app then uses that server by default; the token goes into the app's Settings once per device.
+
+The free tier sleeps after 15 minutes without traffic and the first request after that takes about a minute; the app's health check wakes it. Any Docker host works the same way: `docker build -t matchquant-api . && docker run -p 8787:8787 -e ANTHROPIC_API_KEY=... matchquant-api`.
 
 ## Build for production
 

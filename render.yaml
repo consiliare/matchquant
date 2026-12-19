@@ -1,0 +1,24 @@
+# Render Blueprint: deploys the MatchQuant research server as a web service.
+# Set ANTHROPIC_API_KEY (and optionally MATCHQUANT_TOKEN) in the Render dashboard.
+services:
+  - type: web
+    name: matchquant-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.mjs
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22.12.0"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: MATCHQUANT_TOKEN
+        sync: false
+      - key: MATCHQUANT_MODEL
+        value: claude-opus-5-5
+      - key: MATCHQUANT_EFFORT
+        value: high
+      - key: MATCHQUANT_CONCURRENCY
+        value: "4"
