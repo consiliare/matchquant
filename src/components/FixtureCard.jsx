@@ -5,6 +5,7 @@ import ResearchPanel, { ResearchDot } from './ResearchPanel.jsx';
 import { Badge, Toggle, ProbBar, riskClass } from './ui.jsx';
 import { PICK_OPTIONS } from '../data/teams.js';
 import { pct } from '../engine/math.js';
+import { verdictFor } from '../engine/verdict.js';
 
 function Chip({ label, value, tone = 'text-slate-200' }) {
   return (
@@ -54,6 +55,28 @@ function ScoreMatrix({ matrix, home, away }) {
 
 const TABS = [['research', 'Research'], ['model', 'Model'], ['adjust', 'Adjust']];
 
+const VERDICT_TONES = {
+  emerald: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200',
+  amber: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
+  rose: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
+  sky: 'border-sky-500/40 bg-sky-500/10 text-sky-200',
+  slate: 'border-slate-600 bg-slate-800/60 text-slate-200',
+};
+
+/** One-glance call for readers who do not want the numbers. */
+function Verdict({ a }) {
+  const v = verdictFor(a);
+  if (!v) return null;
+  return (
+    <div className={`rounded-xl border px-4 py-3 ${VERDICT_TONES[v.tone] || VERDICT_TONES.slate}`}>
+      <div className="text-[10px] uppercase tracking-wider opacity-70">Verdict</div>
+      <div className="text-xl sm:text-2xl font-bold text-white leading-tight">{v.headline}</div>
+      <div className="text-sm mt-1">{v.detail}</div>
+      <div className="text-[11px] mt-1 opacity-80">{v.odds} · {v.research}</div>
+    </div>
+  );
+}
+
 export default function FixtureCard({ index, fixture, analysis, finalPick, teams, actions, research }) {
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState('research');
@@ -94,6 +117,7 @@ export default function FixtureCard({ index, fixture, analysis, finalPick, teams
 
       {expanded && (
         <div className="border-t border-slate-800 p-3 sm:p-4 space-y-3 mq-fade-in">
+          <Verdict a={a} />
           <div className="flex items-center gap-1">
             {TABS.map(([id, label]) => (
               <button key={id} type="button" onClick={() => setTab(id)}

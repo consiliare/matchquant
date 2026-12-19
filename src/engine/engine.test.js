@@ -3,6 +3,7 @@ import { INITIAL_TEAMS, SAMPLE_13_PAIRINGS } from '../data/teams.js';
 import { poissonPmf, dixonColesTau, mulberry32, clamp, impliedProb } from './math.js';
 import { analyzeFixture, analyzeSlate, buildTeamIndex, RISK, lambdasFromMarket, marketProbabilities, leagueGoalMeans } from './model.js';
 import { CALIBRATION } from '../data/calibration.js';
+import { verdictFor } from './verdict.js';
 import { runMonteCarloSlate, buildPicks } from './montecarlo.js';
 import { parseFixtures, resolveTeam } from './parse.js';
 import { slateToCsv, slateToText } from './export.js';
@@ -209,5 +210,21 @@ describe('research adjustments', () => {
     expect(off.lambdaH).toBeCloseTo(base.lambdaH, 9);
     const extreme = analyzeFixture({ homeId: 'liv', awayId: 'tot', research: { applied: true, adjustments: { homeXgMult: 9, homeEloShift: 500 } } }, index);
     expect(extreme.lambdaH / base.lambdaH).toBeLessThan(1.8);
+  });
+});
+
+describe('verdict', () => {
+  it('names the pick in plain words', () => {
+    const a = analyzeFixture({ homeId: 'ars', awayId: 'cry' }, index);
+    const v = verdictFor(a);
+    expect(v.headline).toMatch(/Arsenal to win|Arsenal or draw|Draw|Crystal Palace/);
+    expect(v.detail.length).toBeGreaterThan(10);
+    expect(v.odds).toMatch(/Draw \d+%/);
+  });
+  it('explains a forced pick', () => {
+    const a = analyzeFixture({ homeId: 'ars', awayId: 'cry', overrides: { forcePick: 'X' } }, index);
+    const v = verdictFor(a);
+    expect(v.headline).toBe('Draw');
+    expect(v.detail).toMatch(/Your own selection/);
   });
 });
