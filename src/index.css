@@ -26,3 +26,11 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 .mq-fade-in { animation: mq-fade-in 180ms ease-out; }
+
+/* PWA / mobile helpers */
+.pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+@media (display-mode: standalone) {
+  body { overscroll-behavior-y: none; -webkit-user-select: none; user-select: none; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
+}

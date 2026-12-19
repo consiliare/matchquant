@@ -43,7 +43,7 @@ export default function SlateSummary({ sim, settings, onSettings, onCopy, onCsv,
   const n = sim.n;
   const pAll = sim.exactHitProb;
   return (
-    <aside className="space-y-3 lg:sticky lg:top-[72px]">
+    <aside className="space-y-3 lg:sticky lg:top-[72px] pb-2">
       <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 space-y-4 shadow-lg">
         <div className="flex items-center gap-2">
           <Trophy className="w-5 h-5 text-amber-300 shrink-0" />

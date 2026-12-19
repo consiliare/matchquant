@@ -71,7 +71,7 @@ export default function FixtureCard({ index, fixture, analysis, finalPick, teams
           <div className="w-6 h-6 rounded-md bg-slate-800 text-slate-400 text-[11px] font-bold flex items-center justify-center shrink-0">{index + 1}</div>
           <div className="flex-1 grid grid-cols-[1fr_auto_1fr] gap-1.5 items-center min-w-0">
             <TeamDropdown label="Home" valueId={fixture.homeId} excludeId={fixture.awayId} teams={teams} onChange={(id) => actions.updateFixture(fixture.id, { homeId: id })} />
-            <button type="button" onClick={() => actions.swapFixture(fixture.id)} title="Swap home / away" className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 flex items-center justify-center"><ArrowLeftRight className="w-3.5 h-3.5" /></button>
+            <button type="button" onClick={() => actions.swapFixture(fixture.id)} title="Swap home / away" className="w-9 h-9 xl:w-7 xl:h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 flex items-center justify-center"><ArrowLeftRight className="w-3.5 h-3.5" /></button>
             <TeamDropdown label="Away" valueId={fixture.awayId} excludeId={fixture.homeId} teams={teams} onChange={(id) => actions.updateFixture(fixture.id, { awayId: id })} />
           </div>
         </div>
@@ -85,10 +85,10 @@ export default function FixtureCard({ index, fixture, analysis, finalPick, teams
           </div>
           <Badge className={`${riskClass(a.riskTag)} hidden sm:inline`}>{a.riskTag.split(' ')[0]}</Badge>
           <div className="w-10 flex justify-center"><ResearchDot state={rs.state} report={fixture.research} /></div>
-          <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} title="Details" className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+          <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} title="Details" className="w-9 h-9 xl:w-7 xl:h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
             <ChevronDown className={`w-4 h-4 transition ${expanded ? 'rotate-180' : ''}`} />
           </button>
-          <button type="button" onClick={() => actions.removeFixture(fixture.id)} title="Remove" className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-500 flex items-center justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={() => actions.removeFixture(fixture.id)} title="Remove" className="w-9 h-9 xl:w-7 xl:h-7 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-500 flex items-center justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       </div>
 

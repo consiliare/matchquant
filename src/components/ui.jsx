@@ -67,9 +67,9 @@ export function ProbBar({ pHome, pDraw, pAway, pick }) {
     const active = pick && pick.includes(code);
     return (
       <div key={code} style={{ width: `${(p * 100).toFixed(2)}%` }}
-        className={`h-full flex items-center justify-center text-[10px] font-bold transition ${color} ${active ? 'opacity-100' : 'opacity-40'}`}
+        className={`h-full flex items-center justify-center text-[10px] font-bold transition whitespace-nowrap overflow-hidden ${color} ${active ? 'opacity-100' : 'opacity-40'}`}
         title={`${code}: ${(p * 100).toFixed(1)}%`}>
-        {p > 0.12 ? `${code} ${(p * 100).toFixed(0)}%` : ''}
+        {p > 0.12 && <><span className="hidden sm:inline">{code}&nbsp;</span>{(p * 100).toFixed(0)}%</>}
       </div>
     );
   };
@@ -108,8 +108,8 @@ export function Modal({ open, onClose, title, children, wide = false }) {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" className={`w-full ${wide ? 'max-w-4xl' : 'max-w-2xl'} max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl mq-fade-in`}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" className={`w-full ${wide ? 'max-w-4xl' : 'max-w-2xl'} max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl pb-safe bg-slate-900 border border-slate-700 shadow-2xl mq-fade-in`}>
         <div className="flex items-center justify-between px-5 py-3 border-b border-slate-800 sticky top-0 bg-slate-900 z-10">
           <h2 className="text-sm font-semibold text-white">{title}</h2>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-white text-lg leading-none px-2" aria-label="Close">×</button>
