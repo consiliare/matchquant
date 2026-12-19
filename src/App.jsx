@@ -15,6 +15,7 @@ import { analyzeSlate } from './engine/model.js';
 import { runMonteCarloSlate } from './engine/montecarlo.js';
 import { slateToText, slateToCsv, downloadBlob, copyText } from './engine/export.js';
 import { pct } from './engine/math.js';
+import { slateCost } from './engine/cost.js';
 
 function useToast() {
   const [toast, setToast] = useState(null);
@@ -128,7 +129,9 @@ function Shell() {
     errors: Object.values(research.status).filter((s) => s.state === 'error').length,
     running: Object.values(research.status).filter((s) => s.state === 'running' || s.state === 'queued').length,
     mock: fixtures.some((f) => f.research?.mock),
-  }), [fixtures, research.status]);
+    cost: slateCost(fixtures, research.health?.spend?.kesPerUsd),
+    spend: research.health?.spend || null,
+  }), [fixtures, research.status, research.health]);
 
   const onCopy = async () => {
     const ok = await copyText(slateToText(analyses, sim, { title: settings.title, hedgeMode: settings.hedgeMode }));

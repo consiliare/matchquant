@@ -32,6 +32,8 @@ export async function mockReport(fixture) {
     flags: { homeStrikerOut: homeOut, awayStrikerOut: awayOut, homeRotation: false, awayRotation: r(6, 0, 1) > 0.7, derbyVariance: false, heavyPitch: false },
     confidence: Number(r(7, 0.35, 0.7).toFixed(2)),
     kickoff: '',
+    matchStatus: 'unknown',
+    finalScore: '',
     sources: [{ title: 'Mock source: no live research performed', url: 'https://example.com/mock' }],
   };
 }

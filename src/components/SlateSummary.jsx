@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Trophy, Copy, Download, Upload, ChevronDown, Search, Info } from 'lucide-react';
 import { Button } from './ui.jsx';
 import { pct } from '../engine/math.js';
+import { fmtUsd, fmtKes } from '../engine/cost.js';
 
 const HEDGE_MODES = [
   { id: 'straight', label: 'Straight', desc: 'One pick per match. Fewest lines, lowest hit rate.' },
@@ -80,6 +81,22 @@ export default function SlateSummary({ sim, settings, onSettings, onCopy, onCsv,
             <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
               <div className="h-full bg-emerald-500 transition-all" style={{ width: `${(researchSummary.done / Math.max(1, n)) * 100}%` }} />
             </div>
+            {researchSummary.cost?.reports > 0 && (
+              <div className="text-[10px] text-slate-300 mt-1.5 font-mono">
+                This slate: {fmtKes(researchSummary.cost.kes)} ({fmtUsd(researchSummary.cost.usd)}) · {fmtKes(researchSummary.cost.kes / researchSummary.cost.reports)} per fixture
+              </div>
+            )}
+            {researchSummary.spend && researchSummary.spend.capKes > 0 && (
+              <div className="mt-1.5">
+                <div className="flex justify-between text-[10px] text-slate-500">
+                  <span>Today's budget</span>
+                  <span className={researchSummary.spend.remainingKes <= 0 ? 'text-rose-300' : 'text-slate-300'}>{fmtKes(researchSummary.spend.todayKes)} / {fmtKes(researchSummary.spend.capKes)}</span>
+                </div>
+                <div className="h-1 rounded-full bg-slate-800 overflow-hidden mt-0.5">
+                  <div className={`h-full transition-all ${researchSummary.spend.todayKes / researchSummary.spend.capKes > 0.85 ? 'bg-rose-400' : 'bg-sky-400'}`} style={{ width: `${Math.min(100, (researchSummary.spend.todayKes / researchSummary.spend.capKes) * 100)}%` }} />
+                </div>
+              </div>
+            )}
             {researchSummary.errors > 0 && <div className="text-[10px] text-rose-300 mt-1">{researchSummary.errors} failed</div>}
             {researchSummary.done === 0 && <div className="text-[10px] text-slate-500 mt-1">Ratings only. Press Run research for live form, injuries and news.</div>}
           </div>

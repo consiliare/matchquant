@@ -28,6 +28,8 @@ Rules:
   snow, wind or a notoriously poor surface.
 - Confidence reflects evidence quality: 0.8+ only when lineups or official injury news for both
   sides were found within the last few days.
+- Check whether the match has already been played, is in play, or was postponed, and set matchStatus
+  accordingly (with finalScore if a result is reported). Base the adjustments on pre-match information only.
 - Fill every field. Use empty strings or empty arrays where nothing applies.`;
 
 function userPrompt(f, today) {
@@ -100,6 +102,7 @@ export async function researchFixture(fixture, { today = new Date().toISOString(
       inputTokens: response.usage?.input_tokens,
       outputTokens: response.usage?.output_tokens,
       cacheRead: response.usage?.cache_read_input_tokens,
+      cacheWrite: response.usage?.cache_creation_input_tokens,
     },
   };
 }

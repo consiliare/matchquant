@@ -54,6 +54,8 @@ The research agents run on the companion server in `server/`, never in the brows
 2. `npm run server` for development (API only on port 8787, proxied by Vite), or `npm run build` then `npm start` to serve the built app and the API together on one port.
 3. Optional: set `MATCHQUANT_TOKEN` on the server and enter the same value under Settings in the app to keep strangers from running research on your key.
 
+**Cost and the daily cap.** Every report returns its exact token usage, and the server prices it at list rates (`claude-opus-5-5`: $4 per million input tokens, $20 per million output, $0.20 per million cached, plus $10 per thousand web searches). A measured fixture cost $0.32, about KSh 41, with 17 searches. The app shows the cost of every report, the slate total and today's budget. The server refuses new research once the day's spend would pass `MATCHQUANT_DAILY_CAP_KES` (default 1500; `MATCHQUANT_KES_PER_USD` default 130; day boundary `MATCHQUANT_TZ`, default Africa/Nairobi), and the ledger is kept in `server/data/spend.json`. Set a matching spend limit in the Anthropic Console too, since a redeploy on an ephemeral host resets the file.
+
 Each fixture is one Messages API call to `claude-opus-5-5` with the server-side web search and web fetch tools and a strict JSON output schema (`server/schema.mjs`). Expect roughly 30 to 90 seconds and a few thousand output tokens per fixture; up to four fixtures run at once (`MATCHQUANT_CONCURRENCY`). Model and effort can be changed with `MATCHQUANT_MODEL` and `MATCHQUANT_EFFORT`.
 
 ### Deploying the server (Render, free tier)

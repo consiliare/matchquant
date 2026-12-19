@@ -41,6 +41,8 @@ export const ReportSchema = z.object({
   }),
   confidence: z.number().describe('0 to 1: how much live evidence was found and how consistent it is'),
   kickoff: z.string().describe('Kick-off date and time if found, else empty string'),
+  matchStatus: z.enum(['upcoming', 'in_play', 'finished', 'postponed', 'unknown']).describe('Whether the match is still to be played as of today. "finished" if reports of a final score were found.'),
+  finalScore: z.string().describe('Final score if the match has already been played (e.g. "2-1"), else empty string'),
   sources: z.array(z.object({ title: z.string(), url: z.string() })).describe('Sources actually used'),
 });
 

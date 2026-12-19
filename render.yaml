@@ -22,3 +22,9 @@ services:
         value: high
       - key: MATCHQUANT_CONCURRENCY
         value: "4"
+      - key: MATCHQUANT_DAILY_CAP_KES
+        value: "1500"
+      - key: MATCHQUANT_KES_PER_USD
+        value: "130"
+      - key: MATCHQUANT_TZ
+        value: Africa/Nairobi

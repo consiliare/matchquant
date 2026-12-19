@@ -18,6 +18,7 @@ import { existsSync } from 'node:fs';
 import { extname, join, normalize, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mockReport } from './mock.mjs';
+import { spendStatus, checkCap, reserve, release, record, reportCostUsd, usdToKes } from './spend.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(here, '../dist');
@@ -75,7 +76,7 @@ async function handleApi(req, res, url) {
   if (TOKEN && req.headers['x-matchquant-token'] !== TOKEN) return send(res, 401, { error: 'Bad token' });
 
   if (url.pathname === '/api/health') {
-    return send(res, 200, { ok: true, mock: MOCK, model: MOCK ? 'mock' : (process.env.MATCHQUANT_MODEL || 'claude-opus-5-5'), inFlight, version: '1.2' });
+    return send(res, 200, { ok: true, mock: MOCK, model: MOCK ? 'mock' : (process.env.MATCHQUANT_MODEL || 'claude-opus-5-5'), inFlight, version: '1.4', spend: spendStatus() });
   }
 
   if (url.pathname === '/api/research/fixture' && req.method === 'POST') {
@@ -84,19 +85,27 @@ async function handleApi(req, res, url) {
     try { body = await readJson(req); } catch (e) { return send(res, 400, { error: `Invalid JSON: ${e.message}` }); }
     const f = body.fixture;
     if (!validateFixture(f)) return send(res, 400, { error: 'fixture must have id, home{name,league}, away{name,league}' });
+    if (!MOCK) {
+      const refusal = checkCap();
+      if (refusal) return send(res, 429, { error: refusal, code: 'daily_cap', spend: spendStatus() });
+      reserve();
+    }
     inFlight++;
     const started = Date.now();
     try {
       const fn = await getResearch();
       const report = await fn(f, { log: (m) => console.log(`[research ${f.home.name} v ${f.away.name}] ${m}`) });
-      console.log(`[research] ${f.home.name} v ${f.away.name} done in ${((Date.now() - started) / 1000).toFixed(1)}s${MOCK ? ' (mock)' : ''}`);
-      return send(res, 200, { fixtureId: f.id, report: { ...report, mock: MOCK, fetchedAt: new Date().toISOString() } });
+      const usd = MOCK ? 0 : reportCostUsd(report.meta);
+      const spend = MOCK ? spendStatus() : record(usd);
+      console.log(`[research] ${f.home.name} v ${f.away.name} done in ${((Date.now() - started) / 1000).toFixed(1)}s${MOCK ? ' (mock)' : ` cost $${usd.toFixed(3)} (KSh ${usdToKes(usd)}), today KSh ${spend.todayKes}`}`);
+      return send(res, 200, { fixtureId: f.id, report: { ...report, mock: MOCK, fetchedAt: new Date().toISOString(), cost: { usd: Math.round(usd * 1000) / 1000, kes: usdToKes(usd) } }, spend });
     } catch (e) {
       console.error(`[research] ${f.home.name} v ${f.away.name} failed: ${e.message}`);
       const status = e?.status === 429 ? 429 : e?.status === 401 ? 401 : 502;
       return send(res, status, { error: e.message || 'Research failed' });
     } finally {
       inFlight--;
+      if (!MOCK) release();
     }
   }
   return send(res, 404, { error: 'Not found' });

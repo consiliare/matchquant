@@ -24,6 +24,11 @@ export default function SettingsDialog({ open, onClose, settings, onSettings, he
             <input value={token} onChange={(e) => setToken(e.target.value)} type="password" autoComplete="off"
               className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500/60" />
           </div>
+          {health?.ok && health.spend && (
+            <div className="text-[11px] text-slate-400">
+              Daily budget: <span className="text-slate-200">KSh {Math.round(health.spend.todayKes).toLocaleString()}</span> of {health.spend.capKes ? `KSh ${health.spend.capKes.toLocaleString()}` : 'no cap'} used today ({health.spend.reports} reports, resets at midnight {health.spend.tz}). Change it with <code className="text-slate-200">MATCHQUANT_DAILY_CAP_KES</code> on the server.
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <div className="text-[11px] flex items-center gap-1.5">
               {health?.ok ? (

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, AlertTriangle, CheckCircle2, Loader2, ExternalLink, Ban, Clock } from 'lucide-react';
 import { Button, Badge } from './ui.jsx';
+import { reportCostUsd, reportCostKes, fmtUsd, fmtKes } from '../engine/cost.js';
 
 function Side({ name, side }) {
   if (!side) return null;
@@ -78,9 +79,16 @@ export default function ResearchPanel({ analysis, report, state, error, onRun, o
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {report.mock && <Badge className="bg-amber-500/15 text-amber-300 border-amber-500/30">MOCK DATA</Badge>}
+        {report.matchStatus === 'finished' && <Badge className="bg-rose-500/15 text-rose-300 border-rose-500/30">Already played{report.finalScore ? ` · ${report.finalScore}` : ''}</Badge>}
+        {report.matchStatus === 'in_play' && <Badge className="bg-rose-500/15 text-rose-300 border-rose-500/30">In play</Badge>}
+        {report.matchStatus === 'postponed' && <Badge className="bg-rose-500/15 text-rose-300 border-rose-500/30">Postponed</Badge>}
         <Badge className={conf >= 70 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : conf >= 45 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-slate-500/15 text-slate-300 border-slate-500/30'}>confidence {conf}%</Badge>
         {when && <span className="text-[10px] text-slate-500 inline-flex items-center gap-1"><Clock className="w-3 h-3" />{when.toLocaleString()}</span>}
-        {report.meta?.searches != null && <span className="text-[10px] text-slate-500">{report.meta.searches} searches</span>}
+        {report.meta && !report.mock && (
+          <span className="text-[10px] text-slate-400 font-mono" title={`${report.meta.inputTokens ?? 0} in / ${report.meta.outputTokens ?? 0} out / ${report.meta.cacheRead ?? 0} cached tokens`}>
+            {report.meta.searches ?? 0} searches · cost {fmtKes(reportCostKes(report))} ({fmtUsd(reportCostUsd(report))})
+          </span>
+        )}
         <div className="ml-auto flex gap-1">
           <Button variant={report.applied === false ? 'primary' : 'ghost'} size="xs" onClick={onToggleApplied}>
             {report.applied === false ? <><CheckCircle2 className="w-3.5 h-3.5" /> Apply</> : <><Ban className="w-3.5 h-3.5" /> Ignore</>}
