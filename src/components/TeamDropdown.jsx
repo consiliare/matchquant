@@ -44,7 +44,7 @@ export default function TeamDropdown({ label, valueId, excludeId, teams, onChang
   };
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative min-w-0">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}
         className="w-full px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-700/80 text-left flex items-center justify-between gap-2 transition">
         <div className="min-w-0">
@@ -52,7 +52,7 @@ export default function TeamDropdown({ label, valueId, excludeId, teams, onChang
           <div className="text-sm font-semibold text-white truncate">{selected?.name || 'Select team'}</div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded border hidden sm:inline ${leagueBadgeClass(selected?.league)}`}>
+          <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded border hidden xl:inline ${leagueBadgeClass(selected?.league)}`}>
             {leagueShort(selected?.league)}
           </span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">{selected?.elo}</span>

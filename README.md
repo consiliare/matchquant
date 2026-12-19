@@ -1,6 +1,6 @@
 # MatchQuant
 
-A football fixture probability engine and jackpot slate builder. It runs entirely in the browser: no backend, no accounts, no external API calls. Your slate, custom clubs and settings are saved in `localStorage`.
+A football fixture probability engine and jackpot slate builder with live AI research. The model runs entirely in the browser and your slate, custom clubs and settings are saved in `localStorage`. Pressing **Run research** sends each fixture to a Claude agent on a small companion server that searches the web for form, injuries, lineups, motivation and conditions, then feeds numeric adjustments back into the model.
 
 ## What it does
 
@@ -14,6 +14,14 @@ A football fixture probability engine and jackpot slate builder. It runs entirel
 - **Ratings refresh**: `npm run refresh-elo` pulls the latest ClubElo numbers and regenerates `src/data/europe.js`. Attack, defense and draw bias for European clubs are derived from Elo by `deriveRatings` in `scripts/refresh-elo.mjs`.
 - **Export**: copy the slate as text, download CSV, and back up / restore the full app state as JSON.
 
+## How to use it
+
+1. **Add fixtures**: press Paste (Ctrl+K) and drop in a jackpot list, or add matches one by one.
+2. **Run research**: press the green button (Ctrl+Enter). One agent per fixture researches it in parallel; the dot on each row turns into a confidence score as reports land. Open a row and read the Research tab for the summary, absences, context and sources.
+3. **Read the verdict**: the pick and its probability sit on every row; the panel on the right shows expected legs correct, the chance of a full house and the line count for the chosen hedge policy. Copy picks or download CSV.
+
+Research adjusts expected goals, the draw weight and a per-match Elo shift inside sensible bounds, and sets the situational toggles. You can Ignore or Re-run any fixture's research, and override any toggle in the Adjust tab.
+
 ## Run it
 
 ```powershell
@@ -24,7 +32,25 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open http://localhost:5173. In a second terminal start the research server:
+
+```powershell
+npm run server
+```
+
+Without Claude credentials the server runs in **mock mode** (deterministic fake reports, clearly labelled) so the whole flow can be tried offline.
+
+## Live research setup
+
+The research agents run on the companion server in `server/`, never in the browser, so your key stays on the machine that hosts it.
+
+1. Sign in once with the Anthropic CLI (`ant auth login`), or copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Never commit `.env`.
+2. `npm run server` for development (API only on port 8787, proxied by Vite), or `npm run build` then `npm start` to serve the built app and the API together on one port.
+3. Optional: set `MATCHQUANT_TOKEN` on the server and enter the same value under Settings in the app to keep strangers from running research on your key.
+
+Each fixture is one Messages API call to `claude-opus-5-5` with the server-side web search and web fetch tools and a strict JSON output schema (`server/schema.mjs`). Expect roughly 30 to 90 seconds and a few thousand output tokens per fixture; up to four fixtures run at once (`MATCHQUANT_CONCURRENCY`). Model and effort can be changed with `MATCHQUANT_MODEL` and `MATCHQUANT_EFFORT`.
+
+The GitHub Pages site is static, so to use live research from it, host the server somewhere (Render, Railway, Fly, a VPS: `npm ci && npm start` with the env vars above) and paste its URL into Settings in the app.
 
 ## Build for production
 
@@ -61,8 +87,14 @@ src/
   engine/engine.test.js  vitest suite
   hooks/useLocalStorage.js
   hooks/useSlate.js      all app state and actions
-  components/            UI (fixture card, dropdown, summary, dialogs)
+  hooks/useResearch.js   research jobs, status and server health
+  components/            UI (fixture card, research panel, summary, dialogs)
   App.jsx                layout and wiring
+server/
+  index.mjs              HTTP API (+ optional static hosting of dist/)
+  research.mjs           one Claude call per fixture: web search + structured output
+  schema.mjs             zod schema for the research report
+  mock.mjs               offline mock reports
 ```
 
 ## Model notes

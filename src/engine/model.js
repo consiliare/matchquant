@@ -36,7 +36,13 @@ export function analyzeFixture(fixture, teamsById, params = MODEL_PARAMS) {
   const ov = { ...DEFAULT_OVERRIDES, ...(fixture?.overrides || {}) };
   const P = { ...MODEL_PARAMS, ...(params || {}) };
 
-  const eloDiff = safeNum(home.elo, 1750) - safeNum(away.elo, 1750);
+  // Live research adjustments (from the research agents), applied only when present and not dismissed.
+  const research = fixture?.research && fixture.research.applied !== false ? fixture.research : null;
+  const adj = research?.adjustments || {};
+  const homeEloShift = clamp(adj.homeEloShift, -80, 80) || 0;
+  const awayEloShift = clamp(adj.awayEloShift, -80, 80) || 0;
+
+  const eloDiff = (safeNum(home.elo, 1750) + homeEloShift) - (safeNum(away.elo, 1750) + awayEloShift);
   const eloRatio = clamp(Math.pow(10, eloDiff / P.eloScale), 0.35, 3.0);
 
   let lambdaH =
@@ -59,7 +65,21 @@ export function analyzeFixture(fixture, teamsById, params = MODEL_PARAMS) {
   if (ov.awayRotation) { lambdaA *= 0.88; lambdaH *= 1.06; drivers.push(`${away.name} heavy rotation`); }
   if (ov.heavyPitch) { lambdaH *= 0.84; lambdaA *= 0.84; drivers.push('Rain / heavy pitch dampens goals'); }
 
+  if (research) {
+    const hx = adj.homeXgMult != null ? clamp(adj.homeXgMult, 0.7, 1.3) : 1;
+    const ax = adj.awayXgMult != null ? clamp(adj.awayXgMult, 0.7, 1.3) : 1;
+    lambdaH *= hx;
+    lambdaA *= ax;
+    const bits = [];
+    if (Math.abs(hx - 1) >= 0.02) bits.push(`${home.name} xG ×${hx.toFixed(2)}`);
+    if (Math.abs(ax - 1) >= 0.02) bits.push(`${away.name} xG ×${ax.toFixed(2)}`);
+    if (homeEloShift) bits.push(`${home.name} Elo ${homeEloShift > 0 ? '+' : ''}${homeEloShift}`);
+    if (awayEloShift) bits.push(`${away.name} Elo ${awayEloShift > 0 ? '+' : ''}${awayEloShift}`);
+    drivers.push(`Research: ${bits.length ? bits.join(', ') : 'no material change'}`);
+  }
+
   let drawMultiplier = (clamp(home.drawBias, 0.7, 1.35) + clamp(away.drawBias, 0.7, 1.35)) / 2;
+  if (research && adj.drawMult != null) drawMultiplier *= clamp(adj.drawMult, 0.8, 1.25);
   if (ov.derbyVariance) {
     drawMultiplier *= 1.22;
     lambdaH *= 0.95;
@@ -213,6 +233,7 @@ export function analyzeFixture(fixture, teamsById, params = MODEL_PARAMS) {
     reasoningLine1,
     reasoningLine2,
     overrides: ov,
+    research,
     probForCode,
   };
 }

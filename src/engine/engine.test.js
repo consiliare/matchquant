@@ -161,3 +161,24 @@ describe('export', () => {
     expect(txt).toContain('Arsenal vs Chelsea');
   });
 });
+
+describe('research adjustments', () => {
+  it('applies xG multipliers and elo shifts when research is attached', () => {
+    const base = analyzeFixture({ homeId: 'liv', awayId: 'tot' }, index);
+    const withResearch = analyzeFixture({
+      homeId: 'liv', awayId: 'tot',
+      research: { applied: true, adjustments: { homeXgMult: 0.85, awayXgMult: 1.1, drawMult: 1.0, homeEloShift: -40, awayEloShift: 20 } },
+    }, index);
+    expect(withResearch.lambdaH).toBeLessThan(base.lambdaH);
+    expect(withResearch.pHome).toBeLessThan(base.pHome);
+    expect(withResearch.drivers.some((d) => d.startsWith('Research'))).toBe(true);
+    expect(withResearch.pHome + withResearch.pDraw + withResearch.pAway).toBeCloseTo(1, 9);
+  });
+  it('ignores research when applied is false and clamps extreme values', () => {
+    const base = analyzeFixture({ homeId: 'liv', awayId: 'tot' }, index);
+    const off = analyzeFixture({ homeId: 'liv', awayId: 'tot', research: { applied: false, adjustments: { homeXgMult: 0.5 } } }, index);
+    expect(off.lambdaH).toBeCloseTo(base.lambdaH, 9);
+    const extreme = analyzeFixture({ homeId: 'liv', awayId: 'tot', research: { applied: true, adjustments: { homeXgMult: 9, homeEloShift: 500 } } }, index);
+    expect(extreme.lambdaH / base.lambdaH).toBeLessThan(1.8);
+  });
+});

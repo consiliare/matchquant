@@ -34,6 +34,9 @@ export function useSlate() {
     hedgeMode: 'straight',
     iterations: 50000,
     title: 'Weekend Jackpot',
+    backendUrl: '',
+    backendToken: '',
+    autoApplyFlags: true,
   });
 
   const teams = useMemo(() => {
@@ -77,6 +80,24 @@ export function useSlate() {
   const setOdds = useCallback((id, code, value) => {
     updateFixture(id, (f) => ({ odds: { ...(f.odds || {}), [code]: value } }));
   }, [updateFixture]);
+
+  /** Attach a research report; optionally copy its boolean flags into the fixture's overrides. */
+  const setResearch = useCallback((id, report, applyFlags = true) => {
+    updateFixture(id, (f) => ({
+      research: report ? { ...report, applied: true } : undefined,
+      overrides: report && applyFlags && report.flags
+        ? { ...DEFAULT_OVERRIDES, ...f.overrides, ...report.flags, forcePick: f.overrides?.forcePick || 'AUTO' }
+        : f.overrides,
+    }));
+  }, [updateFixture]);
+
+  const toggleResearchApplied = useCallback((id) => {
+    updateFixture(id, (f) => (f.research ? { research: { ...f.research, applied: f.research.applied === false } } : {}));
+  }, [updateFixture]);
+
+  const clearResearch = useCallback(() => {
+    setFixtures((prev) => prev.map((f) => ({ ...f, research: undefined })));
+  }, [setFixtures]);
 
   const removeFixture = useCallback((id) => setFixtures((prev) => prev.filter((f) => f.id !== id)), [setFixtures]);
   const swapFixture = useCallback((id) => updateFixture(id, (f) => ({ homeId: f.awayId, awayId: f.homeId })), [updateFixture]);
@@ -142,6 +163,7 @@ export function useSlate() {
   return {
     fixtures, teams, settings,
     addFixture, addFixtures, updateFixture, setOverride, setOdds, removeFixture, swapFixture, moveFixture,
+    setResearch, toggleResearchApplied, clearResearch,
     clearFixtures, loadSample, resetOverrides,
     customTeams, addCustomTeam, updateTeam, removeCustomTeam, resetTeamEdits, teamEdits,
     updateSettings, exportState, importState,
