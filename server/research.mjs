@@ -2,10 +2,11 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { ReportSchema, normalizeReport } from './schema.mjs';
 
-export const MODEL = process.env.MATCHQUANT_MODEL || 'claude-opus-5-5';
-const EFFORT = process.env.MATCHQUANT_EFFORT || 'high';
-const MAX_SEARCHES = Number(process.env.MATCHQUANT_MAX_SEARCHES || 8);
-const MAX_FETCHES = Number(process.env.MATCHQUANT_MAX_FETCHES || 4);
+const ENV = globalThis.process?.env || {};
+export const MODEL = ENV.MATCHQUANT_MODEL || 'claude-opus-5-5';
+const EFFORT = ENV.MATCHQUANT_EFFORT || 'high';
+const MAX_SEARCHES = Number(ENV.MATCHQUANT_MAX_SEARCHES || 8);
+const MAX_FETCHES = Number(ENV.MATCHQUANT_MAX_FETCHES || 4);
 
 const SYSTEM = `You are a football match research analyst working for a probability model.
 Your job: for ONE fixture, find the most recent, concrete, verifiable information and turn it into
@@ -45,7 +46,8 @@ weather and pitch for the venue at kick-off; any other material news. Then set t
 }
 
 let client = null;
-function getClient() {
+function getClient(apiKey) {
+  if (apiKey) return new Anthropic({ apiKey }); // Workers: credentials come from the request env, not the process
   if (!client) client = new Anthropic();
   return client;
 }
@@ -55,18 +57,18 @@ function getClient() {
  * web search and web fetch tools, and returns JSON matching ReportSchema.
  * pause_turn is resumed up to 5 times.
  */
-export async function researchFixture(fixture, { today = new Date().toISOString().slice(0, 10), log = () => {} } = {}) {
-  const c = getClient();
+export async function researchFixture(fixture, { today = new Date().toISOString().slice(0, 10), log = () => {}, apiKey, model = MODEL, effort = EFFORT } = {}) {
+  const c = getClient(apiKey);
   const tools = [
     { type: 'web_search_20260318', name: 'web_search', max_uses: MAX_SEARCHES },
     { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: MAX_FETCHES },
   ];
   const messages = [{ role: 'user', content: userPrompt(fixture, today) }];
   const base = {
-    model: MODEL,
+    model,
     max_tokens: 16000,
     system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
-    output_config: { effort: EFFORT, format: zodOutputFormat(ReportSchema) },
+    output_config: { effort, format: zodOutputFormat(ReportSchema) },
     tools,
   };
 

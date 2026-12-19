@@ -58,80 +58,25 @@ The research agents run on the companion server in `server/`, never in the brows
 
 Each fixture is one Messages API call to `claude-opus-5-5` with the server-side web search and web fetch tools and a strict JSON output schema (`server/schema.mjs`). Expect roughly 30 to 90 seconds and a few thousand output tokens per fixture; up to four fixtures run at once (`MATCHQUANT_CONCURRENCY`). Model and effort can be changed with `MATCHQUANT_MODEL` and `MATCHQUANT_EFFORT`.
 
-### Deploying the server (Render, free tier)
+### Deploying the server
 
-The repo ships a `render.yaml` blueprint and a `Dockerfile`.
-
-1. Open https://render.com/deploy?repo=https://github.com/consiliare/matchquant, connect GitHub (the repo is private, so grant Render access to it) and create the blueprint. It builds a web service named `matchquant-api` with `/api/health` as the health check.
-2. In the service's Environment tab set `ANTHROPIC_API_KEY` and, recommended, `MATCHQUANT_TOKEN` (any long random string) so only your app can spend your key.
-3. Copy the service URL (`https://matchquant-api-xxxx.onrender.com`) into the GitHub repository variable `MATCHQUANT_API_URL` (Settings, Secrets and variables, Actions, Variables, or `gh variable set MATCHQUANT_API_URL --body <url>`) and re-run the Pages workflow. The app then uses that server by default; the token goes into the app's Settings once per device.
-
-The free tier sleeps after 15 minutes without traffic and the first request after that takes about a minute; the app's health check wakes it. Any Docker host works the same way: `docker build -t matchquant-api . && docker run -p 8787:8787 -e ANTHROPIC_API_KEY=... matchquant-api`.
-
-## Build for production
+The research API runs as a Cloudflare Worker (free plan, no sleeping) from `worker/index.mjs`, configured in `wrangler.toml`.
 
 ```powershell
-npm run build
+npx wrangler login                       # one-off browser sign-in
+npx wrangler kv namespace create SPEND   # paste the id into wrangler.toml
+npx wrangler deploy
 ```
 
-The `dist/` folder is a static site. Serve it from any static host (Netlify, Vercel, Cloudflare Pages, GitHub Pages, an S3 bucket, or any web server). No environment variables are needed.
+Then in the Cloudflare dashboard open the Worker, Settings, Variables and Secrets, and add `ANTHROPIC_API_KEY` as a **secret** (and optionally `MATCHQUANT_TOKEN`). Without the key the Worker answers in mock mode. The daily cap and exchange rate are plain variables in `wrangler.toml`; the day's spend lives in the SPEND KV namespace.
 
-To preview the production build locally:
+Point the published app at it with a repository variable, then re-run the Pages workflow:
 
 ```powershell
-npm run preview
+gh variable set MATCHQUANT_API_URL --body https://matchquant-api.<your-subdomain>.workers.dev
 ```
 
-## Tests
-
-```powershell
-npm test
-```
-
-The suite covers the Poisson and Dixon-Coles math, probability normalisation, override effects, market edge, Monte Carlo agreement with the analytic result, hedging behaviour, the fixture parser and the export formats.
-
-## Project layout
-
-```
-src/
-  data/teams.js          seeded clubs, aliases, sample slate, limits
-  engine/math.js         safe numerics, Poisson, Dixon-Coles tau, PRNG
-  engine/model.js        analyzeFixture / analyzeSlate
-  engine/montecarlo.js   pick policy + slate simulation
-  engine/parse.js        Quick Paste parser and team name resolver
-  engine/export.js       text / CSV / download / clipboard helpers
-  engine/engine.test.js  vitest suite
-  hooks/useLocalStorage.js
-  hooks/useSlate.js      all app state and actions
-  hooks/useResearch.js   research jobs, status and server health
-  components/            UI (fixture card, research panel, summary, dialogs)
-  App.jsx                layout and wiring
-server/
-  index.mjs              HTTP API (+ optional static hosting of dist/)
-  research.mjs           one Claude call per fixture: web search + structured output
-  schema.mjs             zod schema for the research report
-  mock.mjs               offline mock reports
-```
-
-## Model notes
-
-Expected goals for each side are:
-
-```
-λ_home = 1.35 × attack_home × defense_away × eloRatio^0.34 × 1.12
-λ_away = 1.35 × attack_away × defense_home × eloRatio^-0.34 × 0.90
-eloRatio = 10^((elo_home − elo_away) / 650), clamped to [0.35, 3.0]
-```
-
-The scoreline grid (0 to 6 goals each) is the product of two Poisson distributions multiplied by the Dixon-Coles correction (ρ = −0.075), which lifts 0-0 and 1-1 and lowers 1-0 and 0-1. Draw cells are then scaled by the average draw bias of the two clubs. All probabilities are renormalised after clamping.
-
-Risk tags: **Banker** when the top outcome is at least 55% and no derby flag is set; **Tight / Draw Risk** when the draw is at least 28% or home and away are within 9 points; **Upset Alert** when the away side is favoured below 48%; otherwise **Balanced**.
-
-The ratings in `src/data/teams.js` are editorial seeds, not live data. Update them from the Teams dialog or edit the file directly.
-
-## Disclaimer
-
-Model output is a statistical estimate for decision support, not a guarantee of any result. Treat any wager as entertainment and never stake what you cannot afford to lose.
+The same server also runs as a plain Node process (`npm run server`), in Docker (`Dockerfile`), or on Render (`render.yaml`).
 
 ## Hosting on GitHub Pages
 

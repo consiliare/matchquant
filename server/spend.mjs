@@ -13,6 +13,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PRICES, reportCostUsd, makeUsdToKes, dayKey } from './pricing.mjs';
 
 export const KES_PER_USD = Number(process.env.MATCHQUANT_KES_PER_USD || 130);
 export const DAILY_CAP_KES = Number(process.env.MATCHQUANT_DAILY_CAP_KES ?? 1500);
@@ -20,22 +21,13 @@ export const TZ = process.env.MATCHQUANT_TZ || 'Africa/Nairobi';
 const DATA_DIR = process.env.MATCHQUANT_DATA_DIR || join(dirname(fileURLToPath(import.meta.url)), 'data');
 const FILE = join(DATA_DIR, 'spend.json');
 
-/** Cost per report in USD. claude-opus-5-5 list prices plus $10 per 1k web searches. */
-export const PRICES = { inputPerM: 4, outputPerM: 20, cacheReadPerM: 0.2, cacheWritePerM: 5, perSearch: 0.01 };
-export function reportCostUsd(meta = {}) {
-  const n = (v) => Number(v) || 0;
-  return (n(meta.inputTokens) * PRICES.inputPerM + n(meta.outputTokens) * PRICES.outputPerM
-    + n(meta.cacheRead) * PRICES.cacheReadPerM + n(meta.cacheWrite) * PRICES.cacheWritePerM) / 1e6
-    + n(meta.searches) * PRICES.perSearch;
-}
-export const usdToKes = (usd) => Math.round(usd * KES_PER_USD * 100) / 100;
+export { PRICES, reportCostUsd };
+export const usdToKes = makeUsdToKes(KES_PER_USD);
 
 /** Average cost of one fixture, used to reserve budget for jobs still running. */
 const RESERVE_USD = Number(process.env.MATCHQUANT_RESERVE_USD || 0.35);
 
-export function todayKey(d = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-}
+export const todayKey = (d = new Date()) => dayKey(TZ, d);
 
 let ledger = { day: todayKey(), usd: 0, reports: 0 };
 try {

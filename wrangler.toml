@@ -1,0 +1,23 @@
+# Cloudflare Worker config for the research API. Deploy: npx wrangler deploy
+name = "matchquant-api"
+main = "worker/index.mjs"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+MATCHQUANT_MODEL = "claude-opus-5-5"
+MATCHQUANT_EFFORT = "high"
+MATCHQUANT_DAILY_CAP_KES = "1500"
+MATCHQUANT_KES_PER_USD = "130"
+MATCHQUANT_TZ = "Africa/Nairobi"
+
+# Daily spend ledger. Created with: npx wrangler kv namespace create SPEND
+[[kv_namespaces]]
+binding = "SPEND"
+id = "593229ef0e054eb88cbb5338db104763"
+
+# Secrets (set in the Cloudflare dashboard, never here): ANTHROPIC_API_KEY, MATCHQUANT_TOKEN
