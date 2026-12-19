@@ -158,9 +158,10 @@ export default function FixtureCard({ index, fixture, analysis, finalPick, teams
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Bookmaker odds (optional)</div>
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Bookmaker odds {fixture.oddsSource?.startsWith('research') && <span className="normal-case text-slate-600">(found by research{fixture.oddsSource.length > 9 ? `: ${fixture.oddsSource.slice(9)}` : ''})</span>}</div>
                   <div className="grid grid-cols-3 gap-2">{['1', 'X', '2'].map((c) => <OddsInput key={c} code={c} value={fixture.odds?.[c]} market={a.market[c]} onChange={(v) => actions.setOdds(fixture.id, c, v)} />)}</div>
-                  {a.overround != null && <div className="mt-1 text-[10px] text-slate-500">Book overround {(a.overround * 100).toFixed(1)}%</div>}
+                  {a.overround != null && <div className="mt-1 text-[10px] text-slate-500">Book overround {(a.overround * 100).toFixed(1)}%{a.marketBlended ? ' · blended into the model' : ''}</div>}
+                  {a.overround != null && <div className="mt-2"><Toggle checked={ov.useMarket !== false} onChange={(v) => actions.setOverride(fixture.id, 'useMarket', v)} label="Use these odds in the model" icon={Target} /></div>}
                 </div>
               </div>
             </div>

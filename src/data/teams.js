@@ -117,6 +117,7 @@ export const DEFAULT_OVERRIDES = Object.freeze({
   awayRotation: false,
   derbyVariance: false,
   heavyPitch: false,
+  useMarket: true,
   forcePick: 'AUTO',
 });
 

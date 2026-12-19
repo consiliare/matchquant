@@ -82,6 +82,7 @@ export default function ResearchPanel({ analysis, report, state, error, onRun, o
         {report.matchStatus === 'finished' && <Badge className="bg-rose-500/15 text-rose-300 border-rose-500/30">Already played{report.finalScore ? ` · ${report.finalScore}` : ''}</Badge>}
         {report.matchStatus === 'in_play' && <Badge className="bg-rose-500/15 text-rose-300 border-rose-500/30">In play</Badge>}
         {report.matchStatus === 'postponed' && <Badge className="bg-rose-500/15 text-rose-300 border-rose-500/30">Postponed</Badge>}
+        {report.odds && <Badge className="bg-sky-500/15 text-sky-300 border-sky-500/30" title={report.odds.bookmaker ? `Odds from ${report.odds.bookmaker}` : 'Odds found on the web'}>odds {report.odds.home} · {report.odds.draw} · {report.odds.away}</Badge>}
         <Badge className={conf >= 70 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : conf >= 45 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-slate-500/15 text-slate-300 border-slate-500/30'}>confidence {conf}%</Badge>
         {when && <span className="text-[10px] text-slate-500 inline-flex items-center gap-1"><Clock className="w-3 h-3" />{when.toLocaleString()}</span>}
         {report.meta && !report.mock && (

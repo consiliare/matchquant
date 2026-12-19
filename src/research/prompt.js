@@ -15,6 +15,7 @@ export const REPORT_SHAPE = `{
   "kickoff": "date and time if found, else \\"\\"",
   "matchStatus": "upcoming" | "in_play" | "finished" | "postponed" | "unknown",
   "finalScore": "e.g. 2-1 if already played, else \\"\\"",
+  "odds": {"home": decimal or 0, "draw": decimal or 0, "away": decimal or 0, "bookmaker": "name or \\"\\""},
   "sources": [{"title": "...", "url": "https://..."}]
 }`;
 
@@ -29,6 +30,7 @@ Rules:
 - Be numerically modest: research typically moves expected goals 5-15%. Only a missing first-choice goalkeeper or several first-team absences justify more. Elo shifts are for this match only.
 - Flags are model toggles: a striker flag only for a confirmed absence of a first-choice forward; rotation for likely heavy rotation; derbyVariance for a genuine derby or unusual stakes; heavyPitch for rain, snow, wind or a poor surface.
 - Confidence 0.8+ only when lineups or official injury news for both sides were found within the last few days.
+- Look up current 1X2 decimal odds from a major bookmaker or odds comparison site; 0 if not found.
 - Say whether the match is still to be played (matchStatus), with finalScore if a result is reported; base adjustments on pre-match information only.
 - Fill every field; use "" or [] where nothing applies. Include the sources you actually used as https URLs.
 
@@ -44,6 +46,15 @@ const FLAGS = ['homeStrikerOut', 'awayStrikerOut', 'homeRotation', 'awayRotation
 const str = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
 const strList = (v) => (Array.isArray(v) ? v.map(str).filter(Boolean).slice(0, 12) : []);
 const side = (s = {}) => ({ form: str(s.form), formScore: clamp(s.formScore, -1, 1), absences: strList(s.absences), doubts: strList(s.doubts), lineupNotes: str(s.lineupNotes) });
+
+export function normalizeOdds(o) {
+  const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 1.01 && x < 100 ? Math.round(x * 100) / 100 : 0; };
+  const home = n(o?.home), draw = n(o?.draw), away = n(o?.away);
+  if (!home || !draw || !away) return null;
+  const sum = 1 / home + 1 / draw + 1 / away;
+  if (sum < 0.95 || sum > 1.3) return null;
+  return { home, draw, away, bookmaker: str(o?.bookmaker).slice(0, 40) };
+}
 
 /** Coerce and clamp a raw JSON reply into the report shape the model expects. */
 export function normalizeReport(r) {
@@ -65,6 +76,7 @@ export function normalizeReport(r) {
     kickoff: str(r.kickoff),
     matchStatus: status,
     finalScore: str(r.finalScore),
+    odds: normalizeOdds(r.odds),
     sources: Array.isArray(r.sources) ? r.sources.filter((s) => s && typeof s.url === 'string' && /^https:\/\//.test(s.url)).map((s) => ({ title: str(s.title) || s.url, url: s.url })).slice(0, 12) : [],
   };
 }

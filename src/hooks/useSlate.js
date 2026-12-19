@@ -78,13 +78,16 @@ export function useSlate() {
   }, [updateFixture]);
 
   const setOdds = useCallback((id, code, value) => {
-    updateFixture(id, (f) => ({ odds: { ...(f.odds || {}), [code]: value } }));
+    updateFixture(id, (f) => ({ odds: { ...(f.odds || {}), [code]: value }, oddsSource: 'manual' }));
   }, [updateFixture]);
 
   /** Attach a research report; optionally copy its boolean flags into the fixture's overrides. */
   const setResearch = useCallback((id, report, applyFlags = true) => {
     updateFixture(id, (f) => ({
       research: report ? { ...report, applied: true } : undefined,
+      // bookmaker odds found by the agent feed the model's market blend unless the user typed their own
+      odds: report?.odds && !f.oddsSource?.startsWith('manual') ? { '1': report.odds.home, X: report.odds.draw, '2': report.odds.away } : f.odds,
+      oddsSource: report?.odds && !f.oddsSource?.startsWith('manual') ? `research:${report.odds.bookmaker || 'web'}` : f.oddsSource,
       overrides: report && applyFlags && report.flags
         ? { ...DEFAULT_OVERRIDES, ...f.overrides, ...report.flags, forcePick: f.overrides?.forcePick || 'AUTO' }
         : f.overrides,

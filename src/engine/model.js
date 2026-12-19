@@ -1,5 +1,6 @@
 import { INITIAL_TEAMS, DEFAULT_OVERRIDES } from '../data/teams.js';
 import { safeNum, clamp, poissonPmf, dixonColesTau, impliedProb } from './math.js';
+import { CALIBRATION } from '../data/calibration.js';
 
 export const RISK = Object.freeze({
   BANKER: 'Banker',
@@ -8,15 +9,66 @@ export const RISK = Object.freeze({
   UPSET: 'Upset Alert',
 });
 
+/**
+ * Fitted on three seasons of results across the seven leagues (scripts/calibrate.mjs):
+ * expected goals come from each league's mean home/away goals, the Elo gap and the
+ * clubs' residual attack/defence factors. When bookmaker odds are present the
+ * market-implied expected goals are blended in with weight `marketWeight`.
+ */
 export const MODEL_PARAMS = Object.freeze({
-  baseGoals: 1.35,
-  homeAdvantage: 1.12,
-  awayPenalty: 0.9,
-  eloScale: 650,
-  eloExponent: 0.34,
-  rho: -0.075,
+  eloScale: CALIBRATION.eloScale,
+  eloExponent: CALIBRATION.eloExponent,
+  rho: CALIBRATION.rho,
+  marketWeight: CALIBRATION.marketWeight,
   maxGoals: 6,
 });
+
+/** League mean home / away goals; cross-league fixtures take the average of both leagues. */
+export function leagueGoalMeans(homeLeague, awayLeague) {
+  const L = CALIBRATION.leagues;
+  const h = L[homeLeague] || CALIBRATION.global;
+  const a = L[awayLeague] || CALIBRATION.global;
+  return { muH: (h.muH + a.muH) / 2, muA: (h.muA + a.muA) / 2 };
+}
+
+/** 1X2 from a Dixon-Coles score grid for given expected goals. */
+function oneXTwo(lh, la, rho, maxGoals = 8) {
+  let pH = 0, pD = 0, pA = 0;
+  for (let h = 0; h <= maxGoals; h++) for (let a = 0; a <= maxGoals; a++) {
+    const p = poissonPmf(h, lh) * poissonPmf(a, la) * dixonColesTau(h, a, lh, la, rho);
+    if (h > a) pH += p; else if (h === a) pD += p; else pA += p;
+  }
+  const s = pH + pD + pA || 1;
+  return [pH / s, pD / s, pA / s];
+}
+
+/** Expected goals whose Dixon-Coles 1X2 reproduces de-vigged market probabilities (Newton iterations). */
+export function lambdasFromMarket(pHome, pAway, rho, startH = 1.5, startA = 1.2) {
+  let lh = startH, la = startA;
+  for (let i = 0; i < 25; i++) {
+    const [oH, , oA] = oneXTwo(lh, la, rho);
+    const eH = oH - pHome, eA = oA - pAway;
+    if (Math.abs(eH) < 1e-4 && Math.abs(eA) < 1e-4) break;
+    const d = 0.01;
+    const [hH, , hA] = oneXTwo(lh + d, la, rho);
+    const [aH, , aA] = oneXTwo(lh, la + d, rho);
+    const j11 = (hH - oH) / d, j12 = (aH - oH) / d, j21 = (hA - oA) / d, j22 = (aA - oA) / d;
+    const det = j11 * j22 - j12 * j21;
+    if (Math.abs(det) < 1e-9) break;
+    lh = clamp(lh - (j22 * eH - j12 * eA) / det, 0.15, 5);
+    la = clamp(la - (-j21 * eH + j11 * eA) / det, 0.15, 5);
+  }
+  return [lh, la];
+}
+
+/** De-vigged market probabilities [1, X, 2] from decimal odds, or null if incomplete. */
+export function marketProbabilities(odds) {
+  const o = ['1', 'X', '2'].map((c) => safeNum(odds?.[c], 0));
+  if (o.some((x) => x <= 1)) return null;
+  const inv = o.map((x) => 1 / x);
+  const s = inv[0] + inv[1] + inv[2];
+  return inv.map((x) => x / s);
+}
 
 export function buildTeamIndex(teams) {
   const map = Object.create(null);
@@ -45,20 +97,25 @@ export function analyzeFixture(fixture, teamsById, params = MODEL_PARAMS) {
   const eloDiff = (safeNum(home.elo, 1750) + homeEloShift) - (safeNum(away.elo, 1750) + awayEloShift);
   const eloRatio = clamp(Math.pow(10, eloDiff / P.eloScale), 0.35, 3.0);
 
-  let lambdaH =
-    P.baseGoals *
-    clamp(home.attack, 0.5, 2.5) *
-    clamp(away.defense, 0.5, 2.2) *
-    Math.pow(eloRatio, P.eloExponent) *
-    P.homeAdvantage;
-  let lambdaA =
-    P.baseGoals *
-    clamp(away.attack, 0.5, 2.5) *
-    clamp(home.defense, 0.5, 2.2) *
-    Math.pow(eloRatio, -P.eloExponent) *
-    P.awayPenalty;
+  const { muH, muA } = leagueGoalMeans(home.league, away.league);
+  let lambdaH = muH * clamp(safeNum(home.attack, 1), 0.5, 2.5) * clamp(safeNum(away.defense, 1), 0.5, 2.2) * Math.pow(eloRatio, P.eloExponent);
+  let lambdaA = muA * clamp(safeNum(away.attack, 1), 0.5, 2.5) * clamp(safeNum(home.defense, 1), 0.5, 2.2) * Math.pow(eloRatio, -P.eloExponent);
 
   const drivers = [];
+
+  // Bookmaker odds, when present, are the strongest public signal: blend their implied
+  // expected goals with the model's (geometric mean, market weight from calibration).
+  const marketProbs = ov.useMarket === false ? null : marketProbabilities(fixture?.odds);
+  let marketBlended = false;
+  if (marketProbs) {
+    const [mh, ma] = lambdasFromMarket(marketProbs[0], marketProbs[2], P.rho, lambdaH, lambdaA);
+    const w = clamp(safeNum(P.marketWeight, 0.9), 0, 1);
+    lambdaH = Math.pow(lambdaH, 1 - w) * Math.pow(mh, w);
+    lambdaA = Math.pow(lambdaA, 1 - w) * Math.pow(ma, w);
+    marketBlended = true;
+    drivers.push(`Bookmaker odds blended (${Math.round(w * 100)}%)`);
+  }
+
   if (ov.homeStrikerOut) { lambdaH *= 0.8; drivers.push(`${home.name} key striker out`); }
   if (ov.awayStrikerOut) { lambdaA *= 0.8; drivers.push(`${away.name} key striker out`); }
   if (ov.homeRotation) { lambdaH *= 0.88; lambdaA *= 1.06; drivers.push(`${home.name} heavy rotation`); }
@@ -228,6 +285,7 @@ export function analyzeFixture(fixture, teamsById, params = MODEL_PARAMS) {
     riskTag,
     drivers,
     market,
+    marketBlended,
     overround,
     bestValue,
     reasoningLine1,

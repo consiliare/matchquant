@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { INITIAL_TEAMS, SAMPLE_13_PAIRINGS } from '../data/teams.js';
 import { poissonPmf, dixonColesTau, mulberry32, clamp, impliedProb } from './math.js';
-import { analyzeFixture, analyzeSlate, buildTeamIndex, RISK } from './model.js';
+import { analyzeFixture, analyzeSlate, buildTeamIndex, RISK, lambdasFromMarket, marketProbabilities, leagueGoalMeans } from './model.js';
+import { CALIBRATION } from '../data/calibration.js';
 import { runMonteCarloSlate, buildPicks } from './montecarlo.js';
 import { parseFixtures, resolveTeam } from './parse.js';
 import { slateToCsv, slateToText } from './export.js';
@@ -71,6 +72,34 @@ describe('analyzeFixture', () => {
     expect(a.market['1'].implied).toBeCloseTo(1 / 1.5);
     expect(a.overround).toBeGreaterThan(0);
     expect(a.bestValue).not.toBeNull();
+  });
+  it('blends bookmaker odds into the probabilities', () => {
+    const plain = analyzeFixture({ homeId: 'ars', awayId: 'cry' }, index);
+    const strongAway = analyzeFixture({ homeId: 'ars', awayId: 'cry', odds: { '1': 4.5, X: 3.8, '2': 1.75 } }, index);
+    expect(plain.marketBlended).toBe(false);
+    expect(strongAway.marketBlended).toBe(true);
+    expect(strongAway.pAway).toBeGreaterThan(plain.pAway + 0.2);
+    expect(strongAway.drivers.join(' ')).toMatch(/Bookmaker odds/);
+    const ignored = analyzeFixture({ homeId: 'ars', awayId: 'cry', odds: { '1': 4.5, X: 3.8, '2': 1.75 }, overrides: { useMarket: false } }, index);
+    expect(ignored.marketBlended).toBe(false);
+  });
+  it('ignores incomplete or absurd odds', () => {
+    expect(marketProbabilities({ '1': 1.5, X: 0, '2': 7 })).toBeNull();
+    expect(marketProbabilities({ '1': 2, X: 3.4, '2': 3.6 }).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+  });
+  it('solves market lambdas that reproduce the target 1X2', () => {
+    const [lh, la] = lambdasFromMarket(0.6, 0.18, CALIBRATION.rho);
+    expect(lh).toBeGreaterThan(la);
+    const a = analyzeFixture({ homeId: 'ars', awayId: 'cry', odds: { '1': 1 / 0.6, X: 1 / 0.22, '2': 1 / 0.18 } }, index);
+    expect(a.pHome).toBeGreaterThan(0.55);
+    expect(a.pHome).toBeLessThan(0.66);
+  });
+  it('uses per-league goal means and averages them across leagues', () => {
+    const pl = leagueGoalMeans('Premier League', 'Premier League');
+    expect(pl.muH).toBeCloseTo(CALIBRATION.leagues['Premier League'].muH, 9);
+    const mixed = leagueGoalMeans('Premier League', 'La Liga');
+    expect(mixed.muH).toBeCloseTo((CALIBRATION.leagues['Premier League'].muH + CALIBRATION.leagues['La Liga'].muH) / 2, 9);
+    expect(leagueGoalMeans('Nope', 'Nah').muA).toBeCloseTo(CALIBRATION.global.muA, 9);
   });
   it('falls back safely on unknown ids', () => {
     const a = analyzeFixture({ homeId: 'nope', awayId: 'nah' }, index);

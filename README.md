@@ -4,15 +4,30 @@ A football fixture probability engine and jackpot slate builder with live AI res
 
 ## What it does
 
-- **Per-fixture model**: a Dixon-Coles corrected bivariate Poisson model turns team ratings (Elo, attack, defense, draw bias) into a full scoreline matrix. From that it derives 1X2, double chance, draw-no-bet, over/under 1.5/2.5/3.5, both-teams-to-score, clean sheets and the six most likely scorelines.
+- **Per-fixture model**: a Dixon-Coles corrected bivariate Poisson model turns team ratings (Elo, attack, defense) and each league's average goal rates into a full scoreline matrix. From that it derives 1X2, double chance, draw-no-bet, over/under 1.5/2.5/3.5, both-teams-to-score, clean sheets and the six most likely scorelines.
 - **Situational adjustments**: toggle key striker out, heavy rotation, derby variance and rain/heavy pitch per fixture. Force any selection (1, X, 2, 1X, X2, 12) when you disagree with the model.
-- **Bookmaker odds**: optionally enter decimal odds per outcome. The app shows implied probability, book overround, model edge and flags value selections.
+- **Bookmaker odds**: the research agents look up current 1X2 odds, or you type them in. The de-vigged market view is blended into the model's expected goals (90% market, 10% ratings, the weight the backtest chose), and the app also shows implied probability, overround, edge and value flags. Untick "use market" in a fixture's Adjust tab to go on ratings alone.
 - **Slate simulation**: a seeded 50,000-run Monte Carlo (10k to 200k selectable) over the whole slate gives expected legs correct, P(all correct), the full "legs correct" distribution and the ≥ n-1 / ≥ n-2 bonus-tier probabilities. Exact analytic figures are shown alongside.
 - **Hedge policies**: Straight (single pick everywhere), Hedged (double chance on tight and upset legs) and Max cover (double chance on every non-banker). The line count (permutations) updates live.
 - **Quick paste**: paste a whole jackpot list in any common format (`vs`, `v`, `-`, `@`, numbered lines, kick-off times, trailing 1 X 2 odds). Unknown clubs are reported line by line.
-- **Team database**: every top-flight club in the Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Eredivisie and Primeira Liga (131 clubs) with real Elo ratings from [ClubElo](http://clubelo.com), plus five Kenyan and African seeds. Edit any rating inline, add your own clubs, and reset seeded ratings at any time.
-- **Ratings refresh**: `npm run refresh-elo` pulls the latest ClubElo numbers and regenerates `src/data/europe.js`. Attack, defense and draw bias for European clubs are derived from Elo by `deriveRatings` in `scripts/refresh-elo.mjs`.
+- **Team database**: every club in this season's Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Eredivisie and Primeira Liga (132 clubs) with Elo ratings from [ClubElo](http://clubelo.com) and attack/defence factors fitted from results, plus five Kenyan and African seeds. Edit any rating inline, add your own clubs, and reset seeded ratings at any time.
+- **Calibrated on results**: `npm run calibrate` fits the model on three seasons of results (football-data.co.uk, in `data/raw`) and reports a holdout backtest; `npm run refresh-elo` downloads fresh results and ClubElo ratings first. See "How accurate is it" below.
+- **Cost check before every run**: pressing Run shows how many fixtures will be researched, the likely cost (from your recent reports) and what is left of today's budget, and waits for you to confirm.
+- **Results log**: save a slate before the matches, enter the real results afterwards, and the log keeps hit rate, Brier score and a breakdown by risk tag and researched vs plain picks.
 - **Export**: copy the slate as text, download CSV, and back up / restore the full app state as JSON.
+
+## How accurate is it
+
+Honest numbers from the backtest in `scripts/calibrate.mjs` (2025-26 season held out, 2,364 top-flight matches with Pinnacle odds):
+
+| Method | Picks right | Log loss (lower is better) |
+|---|---|---|
+| Ratings-only model (hand-set, as first shipped) | 51.7% | 0.987 |
+| Ratings-only model (fitted) | 52.2% | 0.988 |
+| Bookmaker closing odds, vig removed | 53.9% | 0.969 |
+| Model blended with odds (what the app does now) | 53.9% | 0.969 |
+
+Top-league 1X2 is hard: even the closing market gets barely more than half of matches right. The model's job is to tell a banker from a coin-flip, and to get the probabilities honest so the slate simulation is believable. The research agents add news the market may not have priced yet (late injuries, rotation, motivation), but you should expect the long-run hit rate to sit in the low-to-mid 50s on single picks. Use the Results log to measure it on your own slates.
 
 ## How to use it
 

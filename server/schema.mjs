@@ -43,6 +43,12 @@ export const ReportSchema = z.object({
   kickoff: z.string().describe('Kick-off date and time if found, else empty string'),
   matchStatus: z.enum(['upcoming', 'in_play', 'finished', 'postponed', 'unknown']).describe('Whether the match is still to be played as of today. "finished" if reports of a final score were found.'),
   finalScore: z.string().describe('Final score if the match has already been played (e.g. "2-1"), else empty string'),
+  odds: z.object({
+    home: z.number().describe('Decimal odds for the home win from a major bookmaker, 0 if not found'),
+    draw: z.number().describe('Decimal odds for the draw, 0 if not found'),
+    away: z.number().describe('Decimal odds for the away win, 0 if not found'),
+    bookmaker: z.string().describe('Bookmaker or odds site the prices came from, else empty string'),
+  }).describe('Current 1X2 match odds if found on the web'),
   sources: z.array(z.object({ title: z.string(), url: z.string() })).describe('Sources actually used'),
 });
 
@@ -52,6 +58,16 @@ function clamp(v, lo, hi) {
 }
 
 /** Clamp every numeric field into the range the model engine expects. */
+/** Keep odds only when all three are plausible decimal prices. */
+export function normalizeOdds(o) {
+  const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 1.01 && x < 100 ? Math.round(x * 100) / 100 : 0; };
+  const home = n(o?.home), draw = n(o?.draw), away = n(o?.away);
+  if (!home || !draw || !away) return null;
+  const sum = 1 / home + 1 / draw + 1 / away;
+  if (sum < 0.95 || sum > 1.3) return null; // not a real 1X2 market (overround outside 0-30%)
+  return { home, draw, away, bookmaker: typeof o?.bookmaker === 'string' ? o.bookmaker.slice(0, 40) : '' };
+}
+
 export function normalizeReport(r) {
   return {
     ...r,
@@ -66,6 +82,7 @@ export function normalizeReport(r) {
       rationale: String(r.adjustments?.rationale || ''),
     },
     confidence: clamp(r.confidence, 0, 1),
+    odds: normalizeOdds(r.odds),
     sources: Array.isArray(r.sources) ? r.sources.filter((s) => s && typeof s.url === 'string').slice(0, 12) : [],
   };
 }

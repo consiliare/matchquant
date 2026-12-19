@@ -31,6 +31,8 @@ Rules:
   sides were found within the last few days.
 - Check whether the match has already been played, is in play, or was postponed, and set matchStatus
   accordingly (with finalScore if a result is reported). Base the adjustments on pre-match information only.
+- Also look up the current 1X2 match odds (decimal) from a major bookmaker or odds comparison site and
+  report them with the bookmaker name; use 0 if you cannot find them. Do not derive odds from your own view.
 - Fill every field. Use empty strings or empty arrays where nothing applies.`;
 
 function userPrompt(f, today) {
@@ -42,7 +44,7 @@ Model baseline: ${f.home.name} Elo ${f.home.elo}, ${f.away.name} Elo ${f.away.el
 
 Find: last 5-6 results for each side with dates; confirmed injuries and suspensions; doubts; expected
 lineups or team news; manager situation; league position and what is at stake; recent head-to-head;
-weather and pitch for the venue at kick-off; any other material news. Then set the adjustments.`;
+weather and pitch for the venue at kick-off; current bookmaker 1X2 odds; any other material news. Then set the adjustments.`;
 }
 
 let client = null;

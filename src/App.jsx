@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
-import { Plus, ClipboardPaste, Users, Trash2, Sparkles, RotateCcw, Activity, Search, MoreHorizontal, Settings as SettingsIcon, Square, Eraser, Trophy, ListOrdered, Download, RefreshCw } from 'lucide-react';
+import { Plus, ClipboardPaste, Users, Trash2, Sparkles, RotateCcw, Activity, Search, MoreHorizontal, Settings as SettingsIcon, Square, Eraser, Trophy, ListOrdered, Download, RefreshCw, BookmarkPlus, History } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import FixtureCard from './components/FixtureCard.jsx';
 import QuickPaste from './components/QuickPaste.jsx';
@@ -7,12 +7,15 @@ import SlateSummary from './components/SlateSummary.jsx';
 import TeamManager from './components/TeamManager.jsx';
 import SettingsDialog from './components/SettingsDialog.jsx';
 import PasswordPrompt from './components/PasswordPrompt.jsx';
+import RunConfirm from './components/RunConfirm.jsx';
+import HistoryView from './components/HistoryView.jsx';
+import { useHistory, snapshotSlate } from './hooks/useHistory.js';
 import { Button } from './components/ui.jsx';
 import { useSlate } from './hooks/useSlate.js';
 import { useResearch } from './hooks/useResearch.js';
 import { usePwa } from './hooks/usePwa.js';
 import { EUROPE_RATINGS_DATE } from './data/teams.js';
-import { analyzeSlate } from './engine/model.js';
+import { analyzeSlate, buildTeamIndex } from './engine/model.js';
 import { runMonteCarloSlate } from './engine/montecarlo.js';
 import { slateToText, slateToCsv, downloadBlob, copyText } from './engine/export.js';
 import { pct } from './engine/math.js';
@@ -79,6 +82,8 @@ function Shell() {
   const { fixtures, teams, settings } = slate;
   const [pasteOpen, setPasteOpen] = useState(false);
   const [teamsOpen, setTeamsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const history = useHistory();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileView, setMobileView] = useState('fixtures'); // phones only: 'fixtures' | 'verdict'
   const [toast, showToast] = useToast();
@@ -119,22 +124,33 @@ function Shell() {
     return true;
   }, [needsPassword, research.health, showToast]);
 
+  // Every run goes through a confirmation that shows the fixture count and the likely cost.
+  const [pendingRun, setPendingRun] = useState(null); // { jobs, concurrency }
+  const requestRun = useCallback((jobs, concurrency) => {
+    if (!connectOrAsk()) return;
+    setPendingRun({ jobs, concurrency });
+  }, [connectOrAsk]);
+  const confirmRun = useCallback(() => {
+    if (!pendingRun) return;
+    const { jobs, concurrency } = pendingRun;
+    setPendingRun(null);
+    research.run(jobs, concurrency);
+    setMobileView('fixtures');
+    showToast(`Researching ${jobs.length} fixture${jobs.length === 1 ? '' : 's'}${research.health?.mock ? ' (mock mode)' : ''}`);
+  }, [pendingRun, research, showToast]);
+
   const runAll = useCallback((onlyMissing = false) => {
     const jobs = fixtures.filter((f) => !onlyMissing || !f.research).map(jobFor).filter(Boolean);
     if (!jobs.length) { showToast(fixtures.length ? 'Every fixture already has research' : 'Add fixtures first', 'warn'); return; }
-    if (!connectOrAsk()) return;
-    research.run(jobs);
-    setMobileView('fixtures');
-    showToast(`Researching ${jobs.length} fixture${jobs.length === 1 ? '' : 's'}${research.health.mock ? ' (mock mode)' : ''}`);
-  }, [fixtures, jobFor, research, showToast, connectOrAsk]);
+    requestRun(jobs);
+  }, [fixtures, jobFor, requestRun, showToast]);
 
   const runOne = useCallback((id) => {
     const f = fixtures.find((x) => x.id === id);
     const job = f && jobFor(f);
     if (!job) return;
-    if (!connectOrAsk()) return;
-    research.run([job], 1);
-  }, [fixtures, jobFor, research, connectOrAsk]);
+    requestRun([job], 1);
+  }, [fixtures, jobFor, requestRun]);
 
   const actions = useMemo(() => ({
     updateFixture: slate.updateFixture, setOverride: slate.setOverride, setOdds: slate.setOdds,
@@ -187,9 +203,19 @@ function Shell() {
     <Button variant="primary" size="md" onClick={() => runAll(false)} disabled={!fixtures.length} title="Research every fixture (Ctrl+Enter)" className="whitespace-nowrap"><Search className="w-4 h-4" /> Run research</Button>
   );
 
+  const onSaveSlate = useCallback(() => {
+    const entry = snapshotSlate(fixtures, analyses, buildTeamIndex(teams));
+    if (!entry.fixtures.length) { showToast('Nothing to save', 'warn'); return; }
+    history.saveSlate(entry);
+    showToast(`Saved ${entry.fixtures.length} picks. Enter results in the Results log after the matches.`);
+  }, [fixtures, analyses, teams, history, showToast]);
+
   const menuItems = [
     { icon: Search, label: 'Research missing only', onClick: () => runAll(true), disabled: !fixtures.length || research.running },
     { icon: Eraser, label: 'Clear research results', onClick: () => { slate.clearResearch(); showToast('Research cleared'); }, disabled: !researchSummary.done },
+    'sep',
+    { icon: BookmarkPlus, label: 'Save slate to results log', onClick: onSaveSlate, disabled: !fixtures.length },
+    { icon: History, label: `Results log${history.stats ? ` · ${Math.round(history.stats.hitRate * 100)}% hit rate` : ''}`, onClick: () => setHistoryOpen(true) },
     'sep',
     { icon: Plus, label: 'Add a fixture', onClick: () => { slate.addFixture(); setMobileView('fixtures'); } },
     { icon: Users, label: 'Team database', onClick: () => setTeamsOpen(true) },
@@ -268,7 +294,7 @@ function Shell() {
         </section>
 
         <div className={mobileView === 'fixtures' ? 'hidden lg:block' : ''}>
-          <SlateSummary sim={sim} settings={settings} onSettings={slate.updateSettings} onCopy={onCopy} onCsv={onCsv} onJson={onJson} onImportJson={onImportJson} fixtureCount={fixtures.length} researchSummary={researchSummary} />
+          <SlateSummary onSave={onSaveSlate} sim={sim} settings={settings} onSettings={slate.updateSettings} onCopy={onCopy} onCsv={onCsv} onJson={onJson} onImportJson={onImportJson} fixtureCount={fixtures.length} researchSummary={researchSummary} />
         </div>
       </main>
 
@@ -300,6 +326,9 @@ function Shell() {
       <TeamManager open={teamsOpen} onClose={() => setTeamsOpen(false)} teams={teams} teamEdits={slate.teamEdits}
         onAdd={(t) => { slate.addCustomTeam(t); showToast(`${t.name} added`); }} onUpdate={slate.updateTeam}
         onRemove={(id) => { slate.removeCustomTeam(id); showToast('Club removed'); }} onResetEdits={() => { slate.resetTeamEdits(); showToast('Seeded ratings restored'); }} />
+      <HistoryView open={historyOpen} onClose={() => setHistoryOpen(false)} history={history} />
+      <RunConfirm open={Boolean(pendingRun)} onClose={() => setPendingRun(null)} onConfirm={confirmRun} count={pendingRun?.jobs.length || 0}
+        perFixtureKes={researchSummary.cost.reports ? researchSummary.cost.kes / researchSummary.cost.reports : 0} spend={research.health?.spend} mock={Boolean(research.health?.mock)} />
       <PasswordPrompt open={passwordOpen} onClose={() => setPasswordOpen(false)} current={settings.backendToken} wrong={Boolean(settings.backendToken) && needsPassword} onSave={savePassword} />
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onSettings={slate.updateSettings} health={research.health} onRecheck={research.checkHealth} />
 

@@ -8,6 +8,16 @@ function hash(s) {
   return h >>> 0;
 }
 
+/** Plausible 1X2 prices from the Elo gap (so mock mode does not distort the model's blend). */
+function mockOdds(fixture) {
+  const d = (Number(fixture.home?.elo) || 1700) - (Number(fixture.away?.elo) || 1700) + 60;
+  const pH = 1 / (1 + 10 ** (-d / 400));
+  const pD = 0.26 - Math.abs(d) / 4000;
+  const h = pH * (1 - pD), a = (1 - pH) * (1 - pD);
+  const price = (p) => Math.round((0.95 / Math.max(0.03, p)) * 100) / 100;
+  return { home: price(h), draw: price(pD), away: price(a), bookmaker: 'Mock odds' };
+}
+
 export async function mockReport(fixture) {
   const seed = hash(`${fixture.home.name}|${fixture.away.name}`);
   const r = (k, lo, hi) => lo + (((seed >>> (k * 3)) % 1000) / 1000) * (hi - lo);
@@ -34,6 +44,7 @@ export async function mockReport(fixture) {
     kickoff: '',
     matchStatus: 'unknown',
     finalScore: '',
+    odds: mockOdds(fixture),
     sources: [{ title: 'Mock source: no live research performed', url: 'https://example.com/mock' }],
   };
 }
