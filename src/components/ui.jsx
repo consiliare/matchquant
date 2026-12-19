@@ -15,6 +15,8 @@ export function leagueShort(league) {
   if (league === 'Bundesliga') return 'BUN';
   if (league === 'Serie A') return 'SA';
   if (league === 'Ligue 1') return 'L1';
+  if (league === 'Eredivisie') return 'ERE';
+  if (league === 'Primeira Liga') return 'POR';
   return String(league || '').slice(0, 3).toUpperCase();
 }
 

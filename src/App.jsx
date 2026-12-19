@@ -7,6 +7,7 @@ import SlateSummary from './components/SlateSummary.jsx';
 import TeamManager from './components/TeamManager.jsx';
 import { Button } from './components/ui.jsx';
 import { useSlate } from './hooks/useSlate.js';
+import { EUROPE_RATINGS_DATE } from './data/teams.js';
 import { analyzeSlate } from './engine/model.js';
 import { runMonteCarloSlate } from './engine/montecarlo.js';
 import { slateToText, slateToCsv, downloadBlob, copyText } from './engine/export.js';
@@ -139,7 +140,7 @@ function Shell() {
       </main>
 
       <footer className="max-w-7xl mx-auto px-4 pb-8 text-[10px] text-slate-600">
-        MatchQuant v1.0 · data stays in this browser (localStorage) · keyboard: Ctrl+K quick paste, Esc closes dialogs
+        MatchQuant v1.1 · {teams.length} clubs · European Elo from ClubElo ({EUROPE_RATINGS_DATE}) · data stays in this browser · Ctrl+K quick paste
       </footer>
 
       <QuickPaste open={pasteOpen} onClose={() => setPasteOpen(false)} teams={teams} onImport={onPasteImport} />

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { INITIAL_TEAMS, SAMPLE_13_PAIRINGS, DEFAULT_OVERRIDES, TEAM_LIMITS } from '../data/teams.js';
 import { clamp } from '../engine/math.js';
 import { useLocalStorage } from './useLocalStorage.js';
@@ -41,6 +41,15 @@ export function useSlate() {
     const custom = (customTeams || []).map(sanitizeTeam);
     return [...seeded, ...custom];
   }, [customTeams, teamEdits]);
+
+  // Drop saved fixtures whose clubs no longer exist (e.g. after a ratings refresh).
+  useEffect(() => {
+    const ids = new Set(teams.map((t) => t.id));
+    setFixtures((prev) => {
+      const next = prev.filter((f) => ids.has(f.homeId) && ids.has(f.awayId));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [teams, setFixtures]);
 
   const addFixture = useCallback((homeId, awayId) => {
     setFixtures((prev) => {

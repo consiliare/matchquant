@@ -19,14 +19,18 @@ export default function TeamDropdown({ label, valueId, excludeId, teams, onChang
     return () => { document.removeEventListener('mousedown', close); clearTimeout(t); };
   }, [open]);
 
+  const [league, setLeague] = useState('All');
+  const leagues = useMemo(() => ['All', ...Array.from(new Set(teams.map((t) => t.league)))], [teams]);
+
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return teams.filter((t) => {
       if (t.id === excludeId) return false;
+      if (league !== 'All' && t.league !== league) return false;
       if (!s) return true;
       return t.name.toLowerCase().includes(s) || t.league.toLowerCase().includes(s);
     });
-  }, [teams, excludeId, q]);
+  }, [teams, excludeId, q, league]);
 
   useEffect(() => { setCursor(0); }, [q, open]);
 
@@ -62,6 +66,16 @@ export default function TeamDropdown({ label, valueId, excludeId, teams, onChang
             <Search className="w-4 h-4 text-slate-400 shrink-0" />
             <input ref={inputRef} type="text" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
               placeholder="Search club or league…" className="w-full bg-transparent text-xs text-white focus:outline-none" />
+          </div>
+          <div className="px-2 py-1.5 border-b border-slate-800 flex flex-wrap gap-1">
+            {leagues.map((l) => (
+              <button key={l} type="button" onClick={() => setLeague(l)}
+                className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border transition ${
+                  league === l ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}>
+                {l === 'All' ? 'All' : leagueShort(l)}
+              </button>
+            ))}
           </div>
           <div role="listbox" className="max-h-64 overflow-y-auto divide-y divide-slate-800/60">
             {list.length === 0 ? (

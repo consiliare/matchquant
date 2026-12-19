@@ -10,7 +10,8 @@ A football fixture probability engine and jackpot slate builder. It runs entirel
 - **Slate simulation**: a seeded 50,000-run Monte Carlo (10k to 200k selectable) over the whole slate gives expected legs correct, P(all correct), the full "legs correct" distribution and the ≥ n-1 / ≥ n-2 bonus-tier probabilities. Exact analytic figures are shown alongside.
 - **Hedge policies**: Straight (single pick everywhere), Hedged (double chance on tight and upset legs) and Max cover (double chance on every non-banker). The line count (permutations) updates live.
 - **Quick paste**: paste a whole jackpot list in any common format (`vs`, `v`, `-`, `@`, numbered lines, kick-off times, trailing 1 X 2 odds). Unknown clubs are reported line by line.
-- **Team database**: 34 seeded clubs (Premier League, top European sides, Kenyan and African clubs). Edit any rating inline, add your own clubs, and reset seeded ratings at any time.
+- **Team database**: every top-flight club in the Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Eredivisie and Primeira Liga (131 clubs) with real Elo ratings from [ClubElo](http://clubelo.com), plus five Kenyan and African seeds. Edit any rating inline, add your own clubs, and reset seeded ratings at any time.
+- **Ratings refresh**: `npm run refresh-elo` pulls the latest ClubElo numbers and regenerates `src/data/europe.js`. Attack, defense and draw bias for European clubs are derived from Elo by `deriveRatings` in `scripts/refresh-elo.mjs`.
 - **Export**: copy the slate as text, download CSV, and back up / restore the full app state as JSON.
 
 ## Run it
