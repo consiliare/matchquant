@@ -13,6 +13,7 @@ A football fixture probability engine and jackpot slate builder with live AI res
 - **Team database**: every club in this season's Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Eredivisie and Primeira Liga (132 clubs) with Elo ratings from [ClubElo](http://clubelo.com) and attack/defence factors fitted from results, plus five Kenyan and African seeds. Edit any rating inline, add your own clubs, and reset seeded ratings at any time.
 - **Calibrated on results**: `npm run calibrate` fits the model on three seasons of results (football-data.co.uk, in `data/raw`) and reports a holdout backtest; `npm run refresh-elo` downloads fresh results and ClubElo ratings first. See "How accurate is it" below.
 - **Cost check before every run**: pressing Run shows how many fixtures will be researched, the likely cost (from your recent reports) and what is left of today's budget, and waits for you to confirm.
+- **Share ticket**: one tap draws the slate as a paper betting-slip image (this slate's picks, plus the last graded slate's picks against the real results) and opens the phone's share sheet, or downloads the PNG on desktop.
 - **Results log**: save a slate before the matches, enter the real results afterwards, and the log keeps hit rate, Brier score and a breakdown by risk tag and researched vs plain picks.
 - **Export**: copy the slate as text, download CSV, and back up / restore the full app state as JSON.
 

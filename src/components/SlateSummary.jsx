@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Trophy, Copy, Download, Upload, ChevronDown, Search, Info, BookmarkPlus } from 'lucide-react';
+import { Trophy, Copy, Download, Upload, ChevronDown, Search, Info, BookmarkPlus, Share2 } from 'lucide-react';
 import { Button } from './ui.jsx';
 import { pct } from '../engine/math.js';
 import { fmtUsd, fmtKes } from '../engine/cost.js';
@@ -38,7 +38,7 @@ function Distribution({ sim }) {
   );
 }
 
-export default function SlateSummary({ onSave, sim, settings, onSettings, onCopy, onCsv, onJson, onImportJson, fixtureCount, researchSummary }) {
+export default function SlateSummary({ onSave, onShareTicket, sim, settings, onSettings, onCopy, onCsv, onJson, onImportJson, fixtureCount, researchSummary }) {
   const fileRef = React.useRef(null);
   const [advanced, setAdvanced] = useState(false);
   const n = sim.n;
@@ -105,6 +105,7 @@ export default function SlateSummary({ onSave, sim, settings, onSettings, onCopy
         <div className="grid grid-cols-2 gap-1.5">
           <Button variant="ghost" size="xs" onClick={onCopy} disabled={!fixtureCount}><Copy className="w-3.5 h-3.5" /> Copy picks</Button>
           {onSave && <Button variant="ghost" size="xs" onClick={onSave} disabled={!fixtureCount} title="Save these picks so you can grade them later"><BookmarkPlus className="w-3.5 h-3.5" /> Save slate</Button>}
+          {onShareTicket && <Button variant="primary" size="xs" onClick={onShareTicket} disabled={!fixtureCount} title="Make a ticket image to share"><Share2 className="w-3.5 h-3.5" /> Share ticket</Button>}
           <Button variant="ghost" size="xs" onClick={onCsv} disabled={!fixtureCount}><Download className="w-3.5 h-3.5" /> CSV</Button>
         </div>
 

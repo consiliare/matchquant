@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
-import { Plus, ClipboardPaste, Users, Trash2, Sparkles, RotateCcw, Activity, Search, MoreHorizontal, Settings as SettingsIcon, Square, Eraser, Trophy, ListOrdered, Download, RefreshCw, BookmarkPlus, History } from 'lucide-react';
+import { Plus, ClipboardPaste, Users, Trash2, Sparkles, RotateCcw, Activity, Search, MoreHorizontal, Settings as SettingsIcon, Square, Eraser, Trophy, ListOrdered, Download, RefreshCw, BookmarkPlus, History, Share2 } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import FixtureCard from './components/FixtureCard.jsx';
 import QuickPaste from './components/QuickPaste.jsx';
@@ -10,6 +10,7 @@ import PasswordPrompt from './components/PasswordPrompt.jsx';
 import RunConfirm from './components/RunConfirm.jsx';
 import HistoryView from './components/HistoryView.jsx';
 import { useHistory, snapshotSlate } from './hooks/useHistory.js';
+import { drawTicket, ticketData, shareTicket } from './engine/ticket.js';
 import { Button } from './components/ui.jsx';
 import { useSlate } from './hooks/useSlate.js';
 import { useResearch } from './hooks/useResearch.js';
@@ -210,11 +211,25 @@ function Shell() {
     showToast(`Saved ${entry.fixtures.length} picks. Enter results in the Results log after the matches.`);
   }, [fixtures, analyses, teams, history, showToast]);
 
+  // Ticket image in the paper-slip style: this slate's picks plus the last graded slate from the results log.
+  const onShareTicket = useCallback(async () => {
+    if (!analyses.length) { showToast('Add fixtures first', 'warn'); return; }
+    const lastGraded = history.slates.find((s) => s.fixtures.some((f) => f.result));
+    const graded = lastGraded ? lastGraded.fixtures.filter((f) => f.result) : [];
+    const data = ticketData({ title: settings.title || 'Jackpot', analyses, picks: sim.picks, graded, lines: sim.linesCount });
+    try {
+      const outcome = await shareTicket(drawTicket(data), `${(settings.title || 'ticket').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-ticket.png`);
+      if (outcome === 'downloaded') showToast('Ticket image saved to your downloads');
+      else if (outcome === 'shared') showToast('Ticket shared');
+    } catch (e) { showToast(e.message || 'Could not make the ticket', 'warn'); }
+  }, [analyses, sim, settings.title, history.slates, showToast]);
+
   const menuItems = [
     { icon: Search, label: 'Research missing only', onClick: () => runAll(true), disabled: !fixtures.length || research.running },
     { icon: Eraser, label: 'Clear research results', onClick: () => { slate.clearResearch(); showToast('Research cleared'); }, disabled: !researchSummary.done },
     'sep',
     { icon: BookmarkPlus, label: 'Save slate to results log', onClick: onSaveSlate, disabled: !fixtures.length },
+    { icon: Share2, label: 'Share ticket image', onClick: onShareTicket, disabled: !fixtures.length },
     { icon: History, label: `Results log${history.stats ? ` · ${Math.round(history.stats.hitRate * 100)}% hit rate` : ''}`, onClick: () => setHistoryOpen(true) },
     'sep',
     { icon: Plus, label: 'Add a fixture', onClick: () => { slate.addFixture(); setMobileView('fixtures'); } },
@@ -294,7 +309,7 @@ function Shell() {
         </section>
 
         <div className={mobileView === 'fixtures' ? 'hidden lg:block' : ''}>
-          <SlateSummary onSave={onSaveSlate} sim={sim} settings={settings} onSettings={slate.updateSettings} onCopy={onCopy} onCsv={onCsv} onJson={onJson} onImportJson={onImportJson} fixtureCount={fixtures.length} researchSummary={researchSummary} />
+          <SlateSummary onSave={onSaveSlate} onShareTicket={onShareTicket} sim={sim} settings={settings} onSettings={slate.updateSettings} onCopy={onCopy} onCsv={onCsv} onJson={onJson} onImportJson={onImportJson} fixtureCount={fixtures.length} researchSummary={researchSummary} />
         </div>
       </main>
 

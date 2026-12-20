@@ -4,6 +4,7 @@ import { poissonPmf, dixonColesTau, mulberry32, clamp, impliedProb } from './mat
 import { analyzeFixture, analyzeSlate, buildTeamIndex, RISK, lambdasFromMarket, marketProbabilities, leagueGoalMeans } from './model.js';
 import { CALIBRATION } from '../data/calibration.js';
 import { verdictFor } from './verdict.js';
+import { ticketData } from './ticket.js';
 import { runMonteCarloSlate, buildPicks } from './montecarlo.js';
 import { parseFixtures, resolveTeam } from './parse.js';
 import { slateToCsv, slateToText } from './export.js';
@@ -226,5 +227,17 @@ describe('verdict', () => {
     const v = verdictFor(a);
     expect(v.headline).toBe('Draw');
     expect(v.detail).toMatch(/Your own selection/);
+  });
+});
+
+describe('ticket', () => {
+  it('builds rows from the slate and graded history', () => {
+    const analyses = analyzeSlate([{ homeId: 'ars', awayId: 'cry' }, { homeId: 'bay', awayId: 'bvb' }], INITIAL_TEAMS);
+    const picks = buildPicks(analyses, 'hedged');
+    const d = ticketData({ title: 'Test', analyses, picks, graded: [{ home: 'A', away: 'B', pick: '1', result: 'X' }, { home: 'C', away: 'D', pick: '2', result: '2' }], lines: 4 });
+    expect(d.picks).toHaveLength(2);
+    expect(d.picks[0].match).toBe('Arsenal v Crystal Palace');
+    expect(d.graded.map((g) => g.hit)).toEqual([false, true]);
+    expect(d.subtitle).toMatch(/2 games · 4 lines/);
   });
 });
